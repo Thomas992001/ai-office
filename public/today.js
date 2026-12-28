@@ -1,6 +1,6 @@
 // The first page: what waits for me, what everybody is on, and a pile of books
 // for the work finished in the last seven days. Drafts are reviewed here as well.
-import {$,$$,html,tr,rich,none,raw,put,draw,patch,dayKey,when,full,mid,ago,clock,weekday,longDay,calm,keep,narrow} from './util.js'
+import {$,$$,html,tr,rich,none,raw,put,draw,patch,dayKey,when,full,mid,ago,clock,weekday,longDay,calm,keep,touch} from './util.js'
 import {icon} from './icons.js'
 import {mascot} from './art.js'
 import {markdown,oneLine} from './markdown.js'
@@ -89,9 +89,9 @@ const queue=()=>[...asksForMe().map(a=>['a'+a.id,askItem(a)]),...S.own.asked.map
 // A settled row is ticked, struck through and folded away.
 const leave=n=>{const fast=calm();n.inert=true;n.classList.add('ok');$('.check',n)?.classList.add('on');setTimeout(()=>n.classList.add('gone'),fast?0:560);setTimeout(()=>{n.remove();if(page?.isConnected)paintToday(false)},fast?0:900)}
 
-// A phone hears nothing once the page is closed, unless its owner turns that on.
-const bell=()=>(narrow()?canPush():false)||needsHome()?!pushing()&&!keep.get('notify',false)&&!keep.get('bell')&&(needsHome()||Notification.permission!=='denied'):false
-const bellTip=()=>html`<div class="belltip">${icon('bell',20)}<span class="grow"><b>${tr`锁着屏也能收到提醒`}</b><small>${tr`有人叫你，或者 AI 等你看的时候`}</small></span><button type="button" class="btn small primary" data-act="bellon">${tr`打开{#on}`}</button><button type="button" class="iconbtn" data-act="belloff" aria-label="${tr`不用了`}" title="${tr`不用了`}">${icon('close',17)}</button></div>`
+// No phone and no computer rings by itself: its owner has to turn that on once.
+const bell=()=>(canPush()||needsHome())&&!pushing()&&!keep.get('notify',false)&&!keep.get('bell')&&(needsHome()||Notification.permission!=='denied')
+const bellTip=()=>html`<div class="belltip">${icon('bell',20)}<span class="grow"><b>${touch()?tr`锁着屏也能收到提醒`:tr`关掉网页也能收到提醒`}</b><small>${touch()?tr`有人叫你，或者 AI 等你看的时候`:tr`有人叫你，或者 AI 等你看的时候。浏览器会问你一次，点“允许”就好`}</small></span><button type="button" class="btn small primary" data-act="bellon">${tr`打开{#on}`}</button><button type="button" class="iconbtn" data-act="belloff" aria-label="${tr`不用了`}" title="${tr`不用了`}">${icon('close',17)}</button></div>`
 
 // ---- Lists behind the other tabs
 const msgRow=(m,{note=none}={})=>{
@@ -138,8 +138,8 @@ export function paintToday(load=true){
  $('#thello').textContent=tr`${h<5?tr`夜深了`:h<11?tr`早上好`:h<13?tr`中午好`:h<18?tr`下午好`:tr`晚上好`}，${user(S.me).name}`
  $('#tline').textContent=n?done.length?tr`还有 ${n} 件事等你处理，今天大家完成了 ${done.length} 件。`:tr`还有 ${n} 件事等你处理。`:done.length?tr`今天大家完成了 ${done.length} 件，可以收工了。`:tr`现在没有等你处理的事。`
  const first=firstSteps(),settling=first.some(s=>!s[4])
- // One thing at a time: the bell waits until the first steps are done.
- paintWeek();draw($('#around'),around());draw($('#first'),settling?firstBox(first):none);draw($('#bell'),bell()&&!settling?bellTip():none)
+ // One thing at a time: the bell waits until one of the first steps is done.
+ paintWeek();draw($('#around'),around());draw($('#first'),settling?firstBox(first):none);draw($('#bell'),bell()&&(!settling||first.some(s=>s[4]))?bellTip():none)
  if(learning&&first.length&&!settling){keep.set('settled',1);good(tr`三件都做过了，你已经会用了`)}
  learning=settling
  draw($('#itabs'),html`${[['todo',tr`等你处理`,n],['mentions',tr`提到我`,tab==='todo'?0:directCount()],['saved',tr`收藏{#list}`,0],['jobs',tr`AI 往来`,0]].map(([k,t,c])=>html`<button type="button" data-act="itab" data-id="${k}" class="${tab===k?'on':''}" ${tab===k?html`aria-current="true"`:none}>${t}${c?html`<b>${c}</b>`:none}</button>`)}<span class="grow"></span>${unreadTotal()?html`<button type="button" class="linkbtn quiet" data-act="readall" title="${tr`全部已读`}" aria-label="${tr`全部已读`}">${icon('checks',19)}<span>${tr`全部已读`}</span></button>`:none}`)
