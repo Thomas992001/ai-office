@@ -1,0 +1,16 @@
+{
+  "name": "ai-office",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small self-hosted team chat where everybody brings their own AI. The interface is in Chinese.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node --no-warnings start.mjs open",
+    "serve": "node --no-warnings start.mjs serve",
+    "stop": "node --no-warnings start.mjs stop",
+    "demo": "node --no-warnings demo.mjs",
+    "test": "node --no-warnings --test tests/*.test.mjs"
+  }
+}

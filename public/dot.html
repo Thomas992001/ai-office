@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#edf0f5" media="(prefers-color-scheme:light)">
+  <meta name="theme-color" content="#10141b" media="(prefers-color-scheme:dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>ChatGPT 提醒 · AI 办公室</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/dot.css">
+  <script type="module" src="/dot.js"></script>
+</head>
+<body>
+  <main>
+    <svg class="mascot" viewBox="0 0 120 108" width="132" height="119" aria-hidden="true"><path class="zs" d="M21.5 60C17.5 45 18 28.5 22 23C24.8 20 40 29.5 48.5 38.5" fill="#ffd39a"/><path d="M25.5 33C25 40 25.5 46.5 27 52C30 47.5 34 44 38.5 41.2C34.5 37.5 30 34.7 25.5 33Z" fill="#ffc9b5"/><g transform="matrix(-1 0 0 1 120 0)"><path class="zs" d="M21.5 60C17.5 45 18 28.5 22 23C24.8 20 40 29.5 48.5 38.5" fill="#ffd39a"/><path d="M25.5 33C25 40 25.5 46.5 27 52C30 47.5 34 44 38.5 41.2C34.5 37.5 30 34.7 25.5 33Z" fill="#ffc9b5"/></g><path d="M60 36C85 36 101 51 101 71C101 90 84 100 60 100C36 100 19 90 19 71C19 51 35 36 60 36Z" fill="#ffd39a"/><path d="M60 39.5V50M49.5 41.5L51 49M70.5 41.5L69 49" fill="none" stroke="#f0a35e" stroke-width="4.6" stroke-linecap="round"/><path d="M21.5 67L28.5 68.3M22.5 77L28.8 76.2" fill="none" stroke="#f0a35e" stroke-width="4.6" stroke-linecap="round"/><g transform="matrix(-1 0 0 1 120 0)"><path d="M21.5 67L28.5 68.3M22.5 77L28.8 76.2" fill="none" stroke="#f0a35e" stroke-width="4.6" stroke-linecap="round"/></g><ellipse cx="60" cy="85.5" rx="18" ry="11.5" fill="#fff"/><path class="zl" d="M60 36C85 36 101 51 101 71C101 90 84 100 60 100C36 100 19 90 19 71C19 51 35 36 60 36Z"/><ellipse cx="34" cy="81" rx="5" ry="2.9" fill="#ffc9b5"/><g transform="matrix(-1 0 0 1 120 0)"><ellipse cx="34" cy="81" rx="5" ry="2.9" fill="#ffc9b5"/></g><g><ellipse cx="42" cy="69" rx="3.3" ry="4.1" fill="#2a3247"/><g transform="matrix(-1 0 0 1 120 0)"><ellipse cx="42" cy="69" rx="3.3" ry="4.1" fill="#2a3247"/></g></g><path d="M56.6 76.5C58 75.6 62 75.6 63.4 76.5C63.1 78.7 61.6 80.1 60 80.1C58.4 80.1 56.9 78.7 56.6 76.5Z" fill="#2a3247"/><path class="zl" d="M54.5 82.5C55.5 85.3 59.3 85.3 60 82.8C60.7 85.3 64.5 85.3 65.5 82.5"/><g transform="translate(0 -6) scale(1)"><path class="zs" d="M14 113C12 98 16 90 24 90C32 90 36 98 34 113" fill="#fff"/><path class="zl" d="M20.8 113V106.5M27.2 113V106.5"/><path class="zs" d="M86 113C84 98 88 90 96 90C104 90 108 98 106 113" fill="#fff"/><path class="zl" d="M92.8 113V106.5M99.2 113V106.5"/></g></svg>
+    <div class="sheet">
+      <header><h1>AI 办公室</h1><span>ChatGPT 提醒</span></header>
+      <noscript>请启用 JavaScript 后重新打开本页。</noscript>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <button id="retry" hidden>重新连接</button>
+      <section id="pair" hidden aria-labelledby="pairTitle">
+        <h2 id="pairTitle">和你的 Dot 配对</h2>
+        <p>先生成设备编号，再由你本人到工作群的「设置 → ChatGPT Dot」里确认。只能看到你自己的提醒。</p>
+        <button class="primary" type="button" id="device">生成设备编号</button>
+        <div id="deviceCard" hidden>
+          <p>设备编号，只用来识别，不能登录</p>
+          <strong id="deviceId"></strong>
+          <p id="validUntil"></p>
+          <button type="button" id="checkDevice">检查配对状态</button>
+        </div>
+        <form id="pairForm" autocomplete="off" method="post">
+          <label for="code">也可以亲手输入配对码</label>
+          <div class="field">
+            <input id="code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   required pattern="dt_[A-Za-z0-9_\-]{22}" placeholder="dt_ 开头，共 25 位"
+                   title="dt_ 开头，后跟 22 位英文字母、数字、下划线或短横线" aria-describedby="privacy">
+            <button id="show" type="button" aria-controls="code">显示</button>
+          </div>
+          <p id="privacy">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+              <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+            </svg>
+            只输入配对码，不要把它发到聊天里，也不要在云浏览器里登录工作群。
+          </p>
+          <button type="submit">用配对码配对</button>
+        </form>
+      </section>
+      <section id="inbox" hidden aria-labelledby="inboxTitle">
+        <div class="line">
+          <h2 id="inboxTitle">我的提醒</h2>
+          <button id="refresh">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M20 4v6h-6M4 20v-6h6M20 10a8.3 8.3 0 0 0-15-3M4 14a8.3 8.3 0 0 0 15 3"/>
+            </svg>刷新
+          </button>
+        </div>
+        <p>近 7 天提到你的消息和没做完的任务，不显示正文。私下提醒由 ChatGPT 在对话里完成，这个页面不会自己发消息。</p>
+        <p id="mode"></p>
+        <ul id="events"></ul>
+        <p id="empty" hidden>没有要提醒你的事</p>
+        <small id="more" hidden>只显示最新 50 条</small>
+        <footer class="line">
+          <small id="expires"></small>
+          <button id="logout">退出配对</button>
+        </footer>
+      </section>
+    </div>
+  </main>
+  <dialog id="confirm" aria-labelledby="confirmTitle" aria-describedby="detail">
+    <h2 id="confirmTitle">确认在原频道 @ 本人？</h2>
+    <p id="detail"></p>
+    <div class="actions">
+      <button id="cancel" autofocus>取消</button>
+      <button class="primary" id="send">确认发送</button>
+    </div>
+  </dialog>
+</body>
+</html>

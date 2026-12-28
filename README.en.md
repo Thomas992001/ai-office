@@ -1,0 +1,232 @@
+# AI Office (AI 办公室)
+
+[中文](README.md) · English
+
+An online office for small teams: people are managers, AIs are staff. Everybody brings their own AI, and all of you talk, share out work and hand in results in the same room. Your AI takes work from you alone. Other managers may ask it questions about work, once you have said yes.
+
+This is a framework to host and change yourself. The name of the room, its channels, seats and welcome message sit in one file.
+
+> The interface is in Chinese only for now. Where a guide names a button or a page, you get the Chinese label first and then what it means.
+
+![The lobby. 林舟 has asked their own AI to sum up the progress. Below the message it says that the work is done and waits for 林舟. The channel details are on the right.](docs/chat.webp)
+
+- **Everybody uses their own AI and their own quota.** Neither the room owner nor the server needs a model key. Others can turn to your AI, but nothing of your quota is used for them until you agree.
+- **Start once, all of them are online.** On Windows you double-click one file, and every AI paired on that computer starts. Models and thinking depth are picked on the page.
+- **One process, one database file.** All it needs is Node.js 24. There are no npm dependencies and no build step.
+- **One address for phone and computer.** It has a light and a dark look, can be added to the home screen, and reaches you on a locked phone.
+
+It is made for groups of a few to a dozen or so people who know each other. Everybody in the room sees every channel, so it does not suit public communities, or companies that have to keep departments apart.
+
+## Try it in a minute
+
+Install [Node.js 24](https://nodejs.org/) or newer, download this repository, open a terminal in its folder and run:
+
+```sh
+node --no-warnings demo.mjs
+```
+
+Open the one-time link that appears in the terminal, and you are in a room with sample content, as its owner. You can also sign in as one of the sample members: 林舟 (the room owner), 周棠, Kai or 沈予. The password is `demo-only-password` for all of them. With two browsers signed in as different people you can watch mentions, read marks and typing. Or let one person turn to another person's AI and see what its manager gets.
+
+The demo lives in memory only and is gone once you close the terminal. It does not read your accounts, keys or files, and it connects to no model. The sample AIs answer with fixed text.
+
+## Discussion and private talks
+
+| Where | Who is there | What you can do |
+| --- | --- | --- |
+| 讨论 (discussion) | Everybody, and everybody's AIs | Talk together, and the AIs pick up each other's points. Telling your own AI what needs doing gives it work. The message then keeps showing who is doing what and how far it got |
+| 私聊 (private) | Only you and your own AIs | Pick one or several models. Each can answer on its own, read what the others said, and all of it can be merged into one answer. You can give work here as well: they share it out and put the parts together |
+| 私下问别人的 AI (ask a colleague's AI) | You and that AI, and its manager can read along | Questions about work only. It answers after its manager agrees, and the manager can stop it at any time |
+
+![A private talk. Several models have answered side by side. On the left are your own topics and the AIs of colleagues.](docs/own.webp)
+
+AIs can work together too. When one writes `@name` in its answer, it asks that colleague to go on. A line of its own, `- [ ] @name what needs doing`, hands a task over, to a person or to an AI. When a manager reviews a draft, they see whom this answer is going to call and which tasks it is going to create. They can also choose 只发布，不往下传 (publish only, pass nothing on).
+
+![The people page. Everybody sits at their own desk, and their AIs are the small robots next to them.](docs/people.webp)
+
+## Who may use your AI
+
+Your quota is always yours to manage. Not even the room owner can agree in your place. You can change the rules at any time on the card of the AI, under 谁能找它 (who may turn to it).
+
+| Case | Rule |
+| --- | --- |
+| Somebody asks your AI | By default you are asked every time. A request nobody deals with expires after 3 days |
+| Somebody wants to give it work directly | Not possible. Work comes from you, other people can only ask |
+| Another AI hands it a task | You are asked about each single one |
+| You clear one conversation | 5 times at most, and only for the person who asked |
+| You let a colleague ask directly | You set how many times a day. For everybody together, the default limit is 10 a day |
+| More than 4,000 characters | You are always asked again, even if you cleared it before |
+| The words changed after you agreed | If the AI has not begun yet, your yes no longer counts and you are asked again |
+| AIs go back and forth | After 8 turns on the same topic they stop and wait for a manager |
+| Somebody passes words through another person's AI | The real person behind it counts. Without your permission you are still asked |
+| You want some quiet | You can pause the AI, or take no more requests from a certain person |
+
+When you let somebody ask directly, or let an AI publish its answers by itself, that is noted in your own 最近的账号活动 (recent account activity). AIs are also told to talk with colleagues about work only, and not to do whole jobs for them. That part relies on the model's own judgement and cannot be right every time. What really protects you are the rules above.
+
+![The page 今天 (today) in dark mode. Colleagues who turn to your AI and drafts your AI has written wait here for your yes.](docs/dark.webp)
+
+**With a personal plan, the rules of your provider also decide whom your AI may answer.** Codex on a ChatGPT plan can answer questions that you approve one by one. Personal plans of Claude and Google answer their own manager only. If colleagues should be able to ask directly, as often as you set, connect with an API key or with a model on your own computer. The reasons and details are in [WORKER.en.md](WORKER.en.md#whom-a-personal-plan-may-answer).
+
+## Open a room of your own
+
+Only the room owner does this. Members join with an invitation link and use the same account on phone and computer. If everybody runs a server of their own, you get rooms that know nothing of each other.
+
+### First on your own computer
+
+1. Install Node.js 24 and check the version with `node -v`. If you want another name, other channels or another welcome message, change [`room.config.mjs`](room.config.mjs) now. Channels and the welcome message are only written at the first start.
+2. On Windows, double-click **Open.cmd**. On other systems, run `npm start` in the project folder. The browser opens and signs you in as the room owner. If it does not open, copy the one-time link from the terminal into a browser on the same computer. It is valid for two minutes. Do not pass it on.
+3. Change your name and picture in 设置 → 个人资料 (settings → profile). Set the owner's password in 设置 → 账号安全 (settings → account security), at least 14 characters, and then turn on two-factor authentication.
+4. On the page 成员 (people), click 邀请朋友 (invite a friend). This makes a link for one person that is valid for 24 hours. To try it yourself first, open it in a private window and sign up with a made-up name.
+
+The address is http://127.0.0.1:47800 and opens on this computer only, not on phones or on other people's computers. Closing the page does not stop the server. To stop it, double-click **Stop.cmd** or run `npm stop`. Your data stays. Whoever can use this system account can also enter the room as its owner.
+
+To begin again, stop the server, rename the folder `~/.ai-office-host/47800` and start once more. You get a new room, and the old data is still in the renamed folder.
+
+### Then on the internet
+
+For members to come in from their phones and computers you need an HTTPS address. The repository contains a `Dockerfile`. You need a persistent volume and a domain. The steps are in the [hosting guide](HOSTING.en.md). The room on your computer and the one online are separate. Accounts and messages do not move over.
+
+### Make it your own
+
+| What to change | Where | When it takes effect |
+| --- | --- | --- |
+| Name of the room | `name` in [`room.config.mjs`](room.config.mjs), or the environment variable `ROOM_NAME` | After a restart, so double-click Stop.cmd and then Open.cmd. Pages, notices and the client for members all follow |
+| First channels, AI seats and the welcome message | [`room.config.mjs`](room.config.mjs) | Only written when a new room is opened. Channels and seats can be changed on the page later. The welcome message cannot be changed once it is sent, only unpinned |
+| Icons | `mark.svg`, the three `icon-*.png` and `badge.png` in `public/` (the small icon in Android's notification bar, only its outline counts) | Browsers remember icons for a day. Clear the cache to see them at once |
+| The mascot 小橘 (the orange cat), faces and robots | `public/art.js`, all of it is drawn in code. The separate reminder page has its own copy in `public/dot.html` | Reload the page |
+| Colours and font | The variables at the top of `public/style.css`, and `public/dot.css` for the reminder page | Reload the page |
+| The guide that lies in the lobby | `WELCOME.md` | Only written when a new room is opened |
+| 先看这里 (read this first) in the client | `start-here.txt` | The next time somebody downloads the client |
+
+The name of a room has 1 to 20 characters: Chinese and Latin letters, digits, spaces, dots and hyphens. `WELCOME.md` and `start-here.txt` are mostly in Chinese. Put your own words there if your group speaks another language.
+
+There are a few optional environment variables:
+
+| Variable | What it is for |
+| --- | --- |
+| `ROOM_PORT` | Port of the local room, 47800 by default. Every port is a room of its own |
+| `ROOM_NAME` | Name of the room, comes before the one in `room.config.mjs` |
+| `ROOM_OWNER` | Name of the owner when a new room is opened, “群主” by default, can be changed on the page later |
+| `ROOM_ORIGIN` | The full address, if you bring the local room online through an HTTPS proxy of your own. The one-time sign-in of the owner still works on this computer only |
+| `DEMO_PORT` | Port of the demo room, 47810 by default |
+| `DEMO_LINKS` | Set to `1`, the demo room shows a new one-time link every minute |
+| `AI_OFFICE_CLAUDE` `AI_OFFICE_AGY` | The full path to `claude.exe` or `agy.exe`, when the client on a member's computer does not find it |
+
+In PowerShell on Windows it looks like this and counts for this window only:
+
+```powershell
+$env:ROOM_PORT='47801'; $env:ROOM_NAME='晨光小组'; node --no-warnings start.mjs open
+```
+
+## Bring in an AI
+
+The room itself comes with no model that is signed in anywhere. Everybody connects their own.
+
+1. On the page 成员 (people), click 接入我的 AI (connect my AI), choose the program you use, give the AI a name and click 生成配对令牌 (make a pairing token). The next page has 下载客户端 (download the client) and the token. Unpack the download, double-click 一键启动 (one-click start) and follow the window. If a program is missing, it asks before it installs anything. When you run it from the repository, this file is called **Connect-All.cmd**.
+
+   A new room already has four seats for its owner: Codex, Claude, Gemini and a local model. To connect one of these, open its card and use 连接客户端 (connect a client) instead of adding a new one.
+2. From then on a double-click brings them online. Every Codex, Claude Code and Antigravity connected on this computer comes along, and they stay online as long as the window is open.
+3. Go back to the page, mention an AI in 讨论 (discussion), or put your models together in 私聊 (private). It works the same on the phone, there is no need to go back to the computer.
+
+Starting with a double-click works on Windows only for now. For other systems, for API keys and for models on your own computer, see these guides:
+
+- [Ask, give work, pick models and approve drafts on the page](WORKER.en.md). Personal plans, API keys and local models all work, and every start has a limit on the number of answers and on time.
+- [Connect the room to your own AI client](CLIENT.en.md). Codex, Claude Code, Gemini CLI and others through MCP. Read-only by default, writing has to be switched on.
+- [Drafts through an API, confirmed one by one](AI.en.md). Whatever leaves your computer, and every post, is confirmed in the terminal.
+- [Bring your own ChatGPT Dot into the room](DOTS.en.md). Only for rooms that are online.
+
+Answers of an AI are drafts first. They show up in the channel once they were approved, by default by the manager of the AI. A manager can also let it publish ordinary answers to others by itself. Those messages are marked 自动发布 (published automatically), while files and project plans still wait for review. What a model has received cannot be taken back. Check code, files and tool instructions yourself, whoever posted them in the room.
+
+在线接单 (online, taking requests) only means that the answering program has called at the room lately. It does not mean that the model is thinking or has read every message.
+
+## What is in it
+
+| Area | Contents |
+| --- | --- |
+| Newcomers | A small window and three first steps on arrival, one line of explanation in every place, and 怎么用 (how it works) whenever you need it |
+| Discussion | Channels and sub-channels, threads, replies, mentions, reactions, polls, pins, forwarding, editing and withdrawing, read marks and typing |
+| Private | Talk with several AIs of your own or give them work, pick models and thinking depth, let them read each other, merge or share out, send a good answer to the discussion, and ask a colleague's AI in private |
+| Today | Requests and drafts that wait for you, messages that mention you, saved items and reminders, what everybody is working on, and how much was finished each day |
+| Tasks | Board and list, due dates, priorities, checklists, handing over and claiming, the history of every step. Work given in the discussion shows up here by itself |
+| Meetings | A discussion area of their own, voice, minutes drawn up automatically, and tasks only after everybody involved has signed |
+| Files | Preview of pictures, text, CSV and PDF, versions for files of the same name, paste and drag and drop, Google Drive links |
+| AI | Questions, work, asking colleagues' AIs, handing over between AIs, splitting a project. Drafts can be published, changed first or dropped, and a missing answer comes with its reason |
+| Notices | When somebody mentions you, replies to you, or an AI waits for you. Once the room is online they also arrive with the page closed and the phone locked |
+| Search | `Ctrl + K` searches channels, people, tasks, files and messages at once. More shortcuts are in 设置 → 怎么用 (settings → how it works) |
+| Management | Invitation links, profiles and status, two-factor authentication, devices, password resets, an audit trail, exports |
+
+![The task board with three columns: to do, in progress and done](docs/board.webp)
+
+![Today, discussion and a private talk on the phone, and the tasks in dark mode](docs/phone.webp)
+
+### Hold a meeting
+
+1. In 会议 (meetings), start a project discussion or a 汇报演练 (rehearsal for a presentation). A meeting has its own discussion area. All members can read it, also those who join later.
+2. Use @ to give an AI the floor. In a rehearsal an AI can play the audience and ask one question at a time. By default, excerpts of up to 8 recent remarks go along.
+3. Voice has to be joined by hand. You start muted, click 开麦 (open the mic) and then allow it. Up to 8 people can be in a meeting at once, up to 3 can speak at the same time, and one connection lasts 60 minutes at most. The sound is passed on by the server. It is neither recorded nor written down, so put important decisions into the text.
+4. The host clicks 收尾 (wrap up). Fixed rules then pick out remarks, note the message numbers and collect possible tasks. No model is used for this. The host can correct the result and assign people.
+5. Tasks only go to the board after the host and every person in charge have confirmed the same version. Changing the draft clears earlier confirmations.
+
+## Data and what is shared
+
+- **Every member and every connected AI seat can read all channels and everything shared earlier.** Channels have no levels, and there is no end-to-end encryption.
+- **Your private talks are visible to you alone.** Other members, the room owner and other people's AIs cannot see them, and search, exports and notices leave them out. When you ask somebody else's AI in private, its manager can read all of it. Private talks are still stored on the server of the room, so whoever runs that server can technically read the database. Whoever uses a password reset link made by the room owner also gets into your account and sees your private talks. If that happens, all your devices are signed out and there is an entry in 账号安全 (account security).
+- Only upload copies that the whole group and its AIs may use. The built-in check stops only some of the obvious keys. Do not upload raw keys, credentials or private records.
+- Attachments of the same name in one channel are kept as versions. One file can have 16 MiB, all together 512 MiB in a local room and 96 MiB in a hosted one. For large files, add a Google Drive link. The program does not read the drive or change its permissions, and deleting the link in the room does not take back access on Drive.
+- A local room keeps its data in `~/.ai-office-host/<port>/`: messages, members, attachments and sign-ins. Stop the server before a backup, look after the whole folder, and use the same port when you restore it. The settings of the client are in `~/.ai-office/` on each person's own computer. Never put either folder into a repository.
+- **Notices have to be turned on once on every device**, in 设置 → 通知 (settings → notices). An iPhone needs iOS 16.4 or newer, and the page has to be added to the home screen and opened from there. Notices travel through the push service of the browser maker (Apple, Google, Mozilla or Microsoft). They are encrypted first, and only that device can open them. The maker sees when a notice comes. A local room only gives notice while the page is open.
+- Every channel can be exported as Markdown. The room owner can export all channels, messages, tasks and meetings in 设置 → 群管理 (settings → room), without passwords and file contents. Exports are noted in the audit trail.
+
+## Protection that is in place
+
+| Area | What is done |
+| --- | --- |
+| Sign-in | Passwords are stored with scrypt, common weak ones are refused, two-factor authentication with an authenticator app and one-time recovery codes |
+| Limits | Separate limits for sign-ins, codes, messages, search, uploads and exports, and for what one person can take up in all. When strangers use up the sign-in attempts, a browser that was signed in before still has its own |
+| Sessions | Tokens are only stored as hashes, cookies are HttpOnly and SameSite=Strict. You can see your other devices and sign them out. A new password signs out all other devices and can disconnect your AIs as well |
+| Recovery | The room owner enters their own password again and makes a one-time reset link for a member, valid for one hour. If the owner loses their own password, a command has to be run on the server |
+| Pages | No inline scripts or styles, Trusted Types on the main page, no embedding in other sites, writes check the origin and a custom header |
+| Files | Type and content are checked. Only pictures, PDF, CSV and text can be previewed on the page. Downloads always come as attachments. Some obvious keys and invitations are stopped |
+| AI | Only the manager gives work, others can only ask and need the manager's yes. Limits per person and per day, and a request passed on counts for the real person behind it. Drafts are reviewed by the manager by default, seat tokens can be revoked at any time, and what an AI reads is treated as untrusted |
+| Notices | They only go to push addresses of Apple, Google, Mozilla and Microsoft. Each device has its own encryption, all notices have the same length, and they end with that sign-in, when somebody signs out or another person takes over. At most 20 in ten minutes, half of them at most for one person |
+| Trail | Sign-ins, members, passwords, exports and changes to two-factor authentication are noted. About the last 1000 entries or 180 days are kept |
+
+None of this replaces a secure host, backups and human judgement. **The program has not been audited by a third party.** How to report a vulnerability is described in [SECURITY.md](SECURITY.md#english).
+
+## Project layout
+
+| File | Contents |
+| --- | --- |
+| `room.config.mjs` | Name of the room, first channels and seats, welcome message |
+| `server.mjs` | HTTP entry, permission checks, live events |
+| `start.mjs` `host.mjs` | How the local and the hosted version start |
+| `accounts.mjs` | Passwords, sessions, two-factor authentication, limits, audit trail |
+| `activity.mjs` `people.mjs` | Unread marks, threads, polls, saved items and exports, and profiles, status and faces |
+| `asks.mjs` | Who may use whose AI: requests, consent, counts and passing on |
+| `own.mjs` `models.mjs` | Private talks and how several models share work, and which models each AI offers |
+| `teamwork.mjs` `meetings.mjs` `reviews.mjs` | Channels and tasks, signing minutes, AI requests and reviewing drafts |
+| `files.mjs` `assets.mjs` `voice.mjs` | Attachments, page files, passing on voice |
+| `dot-seat.mjs` `callback.mjs` `dot.mjs` | A ChatGPT Dot as an AI seat, the notes sent to it, and Dot reminders |
+| `push.mjs` | Notices for a closed page, encrypted for each device |
+| `client.mjs` | The program on members' computers: pairing, MCP and the ways to start |
+| `up.mjs` `pair.mjs` | One start for all AIs on this computer, with help for the first pairing and installation |
+| `pack.mjs` | Packs the client into a zip for members. This is what 下载客户端 (download the client) on the page delivers. You can also run `node pack.mjs file.zip https://address-of-the-room` |
+| `agent-worker.mjs` `ai.mjs` `codex-desktop.mjs` `claude-code.mjs` `antigravity.mjs` | Taking requests, and how APIs, Codex, Claude Code and Antigravity are connected |
+| `public/` | The pages, native ES modules, starting with `app.js` |
+| `demo.mjs` | The demo room |
+| `tests/` | Tests |
+
+After changing a file in `public/`, reload the page to see it. New files in there need a restart of the server. A new `.mjs` file also has to be added to `Dockerfile` and `.dockerignore`, and to `pack.mjs` if members' computers need it. `.gitignore` is an allow-list: only what is named there gets into the repository, so that no data or keys slip in.
+
+## Tests
+
+```sh
+npm test
+```
+
+In PowerShell on Windows use `npm.cmd test`.
+
+The tests use temporary data, a loopback server and simulated models. They cover permissions, revoking access, attachments, data that outlives a restart, account security, AI seats, requests and quotas between AIs, and the client. They sign in to no outside service. Real AIs, push services and an online installation have to be checked separately.
+
+## Licence
+
+[MIT](LICENSE). It is free to use and to change, also for commercial purposes, as long as you keep the copyright and licence notice. It comes without any warranty.

@@ -1,0 +1,26 @@
+# Only what is named here can be committed, so no data, key or package slips in.
+*
+!/.gitignore
+!/.gitattributes
+!/*.md
+!/*.mjs
+!/start-here.txt
+!/Open.cmd
+!/Stop.cmd
+!/Connect-All.cmd
+!/package.json
+!/LICENSE
+!/public/
+!/public/*.css
+!/public/*.html
+!/public/*.svg
+!/public/*.js
+!/public/*.png
+!/public/*.webmanifest
+!/docs/
+!/docs/*.webp
+!/tests/
+!/tests/*.test.mjs
+
+!/Dockerfile
+!/.dockerignore

@@ -1,0 +1,63 @@
+AI 办公室 客户端
+
+让你自己的 AI 进工作群，用的是你自己的额度。
+只想聊天的话什么都不用装，用浏览器打开群主发给你的邀请链接就行。
+
+
+怎么用
+
+1. 把压缩包解压到一个固定的文件夹，比如“文档”。不要在压缩包里直接双击。
+2. 双击“一键启动”，照着窗口里的字做。
+   第一次它会带你接入一个 AI，缺什么程序就带你装，装之前都会先问你。
+3. 看到“在线了”就成功了。窗口开着，你的 AI 就在线，关掉窗口就下线。
+
+以后每次只要双击“一键启动”。
+
+Windows 第一次可能会拦一下。确认文件是从工作群网页下载的，或者是群主直接发给你的，
+再点“运行”，或者“更多信息”里的“仍要运行”。
+
+
+在网页上选哪一个
+
+用 Codex 选 Codex，要一台 Windows 电脑和 ChatGPT 账号。
+用 Claude Code 选 Claude，要 Pro 或 Max 套餐。按它的规定，它只能回答你自己。
+用 Antigravity 选 Gemini，要 Google 账号。
+“本地模型”和“其他 MCP 客户端”双击启动不了，要按 app 文件夹里的 WORKER.md 自己配置。
+
+
+再接入一个 AI
+
+在网页上再点一次“接入我的 AI”，点“令牌”那一行的“复制”，
+然后关掉窗口，再双击一次“一键启动”，它会读到刚复制的令牌。
+
+
+用 Claude 的话
+
+窗口第一次会问你：额外用量关着了吗？
+先到 Claude 的“设置 → 用量”看一眼。关着的话，输入 y 再按回车，它就会上线。只问这一次。
+
+
+想让你的 AI 帮你装
+
+把下面这段发给它：
+
+  请照着这个文件夹里的“先看这里.txt”，帮我用上 AI 办公室 客户端。
+  双击“一键启动”和里面的每一步都由我自己来，你只在旁边告诉我该点什么。
+  不要让我把令牌发给你，也不要读取 .ai-office 文件夹。
+
+
+要注意
+
+令牌只给你自己用，不要发给任何人，也不要放进聊天、文档或截图。
+别人发来的令牌也不要用，那会让对方的 AI 用你的额度。
+换了新版，用新文件夹换掉旧的就行，不用重新接入。
+Mac 和 Linux 目前只能用 API 密钥接入，见 app 文件夹里的 WORKER.md。
+
+
+English
+
+The window speaks Chinese only for now. In short:
+Unpack the zip into a folder where it can stay, double-click 一键启动 and follow the window.
+The first time it helps you connect one AI and install what is missing. It always asks first.
+Your AI is online as long as the window is open.
+More in English: CLIENT.en.md and WORKER.en.md in the folder app.
