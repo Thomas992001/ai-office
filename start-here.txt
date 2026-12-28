@@ -54,10 +54,11 @@ Windows 第一次可能会拦一下。确认文件是从工作群网页下载的
 Mac 和 Linux 目前只能用 API 密钥接入，见 app 文件夹里的 WORKER.md。
 
 
+窗口用的语言，和你下载它的那个网页一样。
+想换的话，打开 app 文件夹里的 room.txt，把第二行的 zh 改成 en。
+
+
 English
 
-The window speaks Chinese only for now. In short:
-Unpack the zip into a folder where it can stay, double-click 一键启动 and follow the window.
-The first time it helps you connect one AI and install what is missing. It always asks first.
-Your AI is online as long as the window is open.
-More in English: CLIENT.en.md and WORKER.en.md in the folder app.
+This is the Chinese package. Switch the page of your room to English and download it again,
+or open room.txt in the folder app and write en instead of zh in its second line.

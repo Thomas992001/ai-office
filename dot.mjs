@@ -18,7 +18,7 @@ export function dotSchema(db){
  CREATE INDEX IF NOT EXISTS dot_mention_time ON messages(created);`)
 }
 
-export function makeDots({one,many,run,tx,hash,token,now,fail,take,jsonBody,send,announce}){
+export function makeDots({say,one,many,run,tx,hash,token,now,fail,take,jsonBody,send,announce}){
  const forget=uid=>run('DELETE FROM dot_pairs WHERE uid=?',uid)
  const settings=uid=>{
   const d=one('SELECT paired,shared,expires,accessed FROM dot_pairs WHERE uid=? AND expires>?',uid,now())
@@ -119,7 +119,7 @@ export function makeDots({one,many,run,tx,hash,token,now,fail,take,jsonBody,send
     fail(!item.sent,'此项已提醒过',409)
     fail(!until(uid),'每小时最多发送一条群内提醒',429)
     run('INSERT INTO dot_notices(uid,type,item,posted) VALUES(?,?,?,?)',uid,item.type,item.id,now())
-    const message=item.type==='mention'?'Dot 提醒 · 有人提到了你，方便时看看这条消息。':'Dot 提醒 · 任务 #'+item.id+' 还没完成，方便时看一下。'
+    const message=item.type==='mention'?say`Dot 提醒 · 有人提到了你，方便时看看这条消息。`:say`Dot 提醒 · 任务 #${item.id} 还没完成，方便时看一下。`
     send(item.channel,'system',message,{mentions:[uid],reply:item.type==='mention'?item.id:null})
    })
    announce();return json({ok:true})

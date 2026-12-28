@@ -1,3 +1,4 @@
+import './zh.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {claudeEnv,claudeOffers,claudePlan,claudeResult,keepClaude} from '../claude-code.mjs'

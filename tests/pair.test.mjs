@@ -1,3 +1,4 @@
+import './zh.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readCode,seatName,starts,welcome,readyAgy,readyClaude,readyCodex} from '../pair.mjs'

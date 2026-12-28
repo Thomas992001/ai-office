@@ -8,6 +8,8 @@ import {makeActivity} from './activity.mjs';
 import {makePeople} from './people.mjs';
 import {makeAssets,accepts} from './assets.mjs';
 import * as config from './room.config.mjs';
+import {cause,isLanguage,speak,tell,told,wanted} from './words.mjs';
+import {languages,marks} from './public/lang.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,12 +27,16 @@ import { makeFiles } from './files.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url)), hash=s=>createHash('sha256').update(s).digest('hex');
 const id=()=>randomBytes(10).toString('hex'), token=()=>randomBytes(32).toString('base64url'), now=()=>Date.now();
 const day=86400_000;
-const fail=(cond,msg='参数无效',status=400)=>{if(!cond)throw Object.assign(new Error(msg),{status})};
+// What went wrong is kept as it was written and put into words where the answer goes out.
+const fail=(cond,msg='参数无效',status=400)=>{if(!cond)throw Object.assign(new Error(String(msg)),{status,told:msg})};
 const str=(v,n=60)=>{fail(typeof v==='string'&&v.trim().length>0&&v.length<=n&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\u202a-\u202e\u2066-\u2069]/u.test(v),'请检查输入长度或字符');return v.trim()};
 function publicData(v){
  fail(!/(?:(?:seat|rda|rdr)_[a-zA-Z0-9_-]{43}|dt_[A-Za-z0-9_-]{22}|sk-[\w-]{20,}|AIza[\w-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|#(?:owner|invite|reset)=[\w-]{43})/u.test(JSON.stringify(v)),'内容可能包含密钥或邀请，请先移除',422)
 }
-const nameOf=v=>{const s=str(v,26).normalize('NFKC'); fail(/^[\p{L}\p{N}_ ·.-]{1,26}$/u.test(s)&&/[\p{L}\p{N}]/u.test(s),'名称可用中英文、数字、空格和短横线');publicData(s);return s};
+// Phones write O’Brien where a keyboard writes O'Brien. It is one name.
+const nameOf=v=>{const s=str(v,26).normalize('NFKC').replace(/[‘’]/g,"'"); fail(/^[\p{L}\p{N}_ ·.'-]{1,26}$/u.test(s)&&/[\p{L}\p{N}]/u.test(s),'名称可用中英文、数字、空格和短横线');publicData(s);return s};
+// For people and AIs. The word that calls everybody is nobody's name.
+const calledOf=v=>{const s=nameOf(v);fail(!marks.all.includes(s.toLowerCase()),'这个名字是用来叫所有人的，请换一个');return s};
 // Written by hand in the settings file, and part of every address on the pages.
 const idOf=v=>{fail(typeof v==='string'&&/^[a-z0-9][a-z0-9_-]{0,39}$/.test(v),'id 只能用小写英文字母、数字、短横线和下划线');return v};
 const kindOf=v=>{fail(['codex','claude','gemini','local','other'].includes(v),'客户端（provider）只能是 codex、claude、gemini、local 或 other');return v};
@@ -73,8 +79,10 @@ function hostedOwner(db,password){
    '首次启动需要 ROOM_OWNER_PASSWORD，使用密码管理器生成 32 至 160 位随机口令');
  return hashPassSync(password)
 }
+// A message that holds a file and says nothing else about it.
+const onlyFile=(text,name)=>marks.shared.some(w=>text===w+name);
 const reactions=['👍','❤️','👀','💡','✅','🎉','😂','👏','🙏','🔥','🤔','➕','🚀','💯','😮','😢'];
-export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=false,initialPassword,cookie:cookieBase='room',outward=callback,first=config}={}){
+export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=false,initialPassword,cookie:cookieBase='room',outward=callback,first=config,lang=first.language||''}={}){
  if(external){const u=new URL(external);fail(u.protocol==='https:'&&external===u.origin,'外部地址必须是纯 HTTPS 域名')}
  if(hosted)fail(external&&dir&&fs.lstatSync(dir).isDirectory(),'托管需要 HTTPS 域名和已有持久卷');
  else if(dir)fs.mkdirSync(dir,{recursive:true,mode:0o700});
@@ -83,7 +91,7 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
  const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x}catch(e){db.exec('ROLLBACK');throw e}};
  const byId=v=>one('SELECT * FROM users WHERE id=? AND active=1',userId(v));
  // Build schema and seed owner atomically. A failed first start can safely retry.
- let files,team,reviews,own,meetings,accounts,activity,people;
+ let files,team,reviews,own,meetings,accounts,activity,people,say,title;
  try{
   db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000; PRAGMA secure_delete=ON;');
   files=tx(initialize);
@@ -92,6 +100,8 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
  function initialize(){
  const initialHash=hosted?hostedOwner(db,initialPassword):null;
  const fresh=!one("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='users'");
+ db.exec('CREATE TABLE IF NOT EXISTS room_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)');
+ speakUp();
  db.exec('CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT NOT NULL UNIQUE COLLATE NOCASE,kind TEXT,owner TEXT,provider TEXT,active INTEGER DEFAULT 1,pass TEXT,keyhash TEXT UNIQUE,seen INTEGER DEFAULT 0);'+
  'CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,uid TEXT,expires INTEGER);'+
  'CREATE TABLE IF NOT EXISTS invites(hash TEXT PRIMARY KEY,expires INTEGER,used INTEGER DEFAULT 0);'+
@@ -108,19 +118,29 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
   return bavail*bsize
  }}:undefined);
  if(!byId('owner'))seed(storage,initialHash);
- team=makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,channel,nameOf,send,under:first.channels.slice(1).map(c=>c.id),
+ team=makeTeamwork({say,db,one,many,run,tx,now,id,integer,fail,str,byId,channel,nameOf,send,under:first.channels.slice(1).map(c=>c.id),
   isMeeting:ch=>!!one('SELECT 1 FROM meetings WHERE channel=?',ch),
   isLive:ch=>!!one("SELECT 1 FROM meetings WHERE channel=? AND status!='done'",ch),
   borrow:(mid,bot,task)=>reviews.asks.open(mid,bot,{task}),reworded:(task,me)=>reviews.reworded(task,me)})
- reviews=makeReviews({db,one,many,run,tx,now,integer,fail,str,byId,send,msg,team,files:storage,publicData,
+ reviews=makeReviews({say,db,one,many,run,tx,now,integer,fail,str,byId,send,msg,team,files:storage,publicData,
   guard:ch=>meetings.guard(ch),titles:()=>people.all(),aside:(...a)=>own.helped(...a)})
- own=makeOwn({db,one,many,run,now,integer,fail,str,byId,models:reviews.models,asks:reviews.asks,
+ own=makeOwn({say,db,one,many,run,now,integer,fail,str,byId,models:reviews.models,asks:reviews.asks,
   share:(me,bot,ch,text,model)=>{meetings.guard(channel(ch));return reviews.put(me,bot,ch,text,model)}})
- meetings=makeMeetings({db,one,many,run,tx,now,id,integer,fail,str,byId,channel,nameOf,send,team,reviews})
- accounts=makeAccounts({db,one,many,run,tx,token,now,fail,str,byId,nameOf,fresh})
- activity=makeActivity({db,one,many,run,tx,now,integer,fail,str,byId,msg})
+ meetings=makeMeetings({say,db,one,many,run,tx,now,id,integer,fail,str,byId,channel,nameOf,send,team,reviews})
+ accounts=makeAccounts({say,title,db,one,many,run,tx,token,now,fail,str,byId,nameOf:calledOf,fresh})
+ activity=makeActivity({say,db,one,many,run,tx,now,integer,fail,str,byId,msg})
  people=makePeople({db,one,many,run,now,integer,fail,str,byId})
  return storage
+ }
+ // The room writes in one language: files, polls, tasks, minutes. It is settled when
+ // the room is made and stays, unless the settings name another one. Rooms from
+ // before that speak Chinese. What people see on their page is up to each of them.
+ function speakUp(){
+  if(lang&&!isLanguage(lang)){const t=told`room.config.mjs 里的 language（或环境变量 ROOM_LANG）只能是 ${Object.keys(languages).join(' / ')}`;throw Object.assign(Error(String(t)),{told:t})}
+  const kept=one("SELECT value FROM room_meta WHERE key='language'")?.value;
+  lang||=isLanguage(kept)?kept:'zh';
+  run("INSERT INTO room_meta(key,value) VALUES('language',?1) ON CONFLICT(key) DO UPDATE SET value=?1 WHERE value!=?1",lang);
+  say=speak(lang);title=tell(lang,config.name)
  }
  function channel(v){fail(one('SELECT * FROM channels WHERE id=?',userId(v)),'频道不存在',404);return v}
  function send(channel,author,text,{file=null,reply=null,link=null,mentions=[],pinned=0}={}){
@@ -143,20 +163,23 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
  const calls=v=>Array.isArray(v)&&v.length<=100&&v.every(byId)&&v.filter(id=>byId(id).kind==='bot').length<=12
  function seed(files,initialHash){
   if(hosted)db.exec('PRAGMA application_id='+hostedDbId);
-  run("INSERT INTO users(id,name,kind,pass) VALUES('owner',?,'human',?)",nameOf(owner),initialHash);
-  run("INSERT INTO users(id,name,kind) VALUES('system','工作台','system')");
+  run("INSERT INTO users(id,name,kind,pass) VALUES('owner',?,'human',?)",calledOf(owner),initialHash);
+  run("INSERT INTO users(id,name,kind) VALUES('system',?,'system')",say`工作台`);
   // Nothing is kept of a room whose settings have a mistake, and the mistake is named.
-  const put=(what,item,fn)=>{try{fn()}catch(e){throw Error('room.config.mjs 里的'+what+'“'+(item.name||item.id||'')+'”有问题。'+(e.code==='ERR_SQLITE_ERROR'?'id 和名字都不能重复':e.message))}};
-  for(const s of first.seats)put('席位',s,()=>run("INSERT INTO users(id,name,kind,owner,provider) VALUES(?,?,'bot','owner',?)",idOf(s.id),nameOf(s.name),kindOf(s.provider)));
-  if(first.channels[0]?.id!=='general')throw Error('room.config.mjs 里第一个频道的 id 必须是 general');
-  for(const c of first.channels)put('频道',c,()=>run('INSERT INTO channels(id,name,topic) VALUES(?,?,?)',idOf(c.id),nameOf(c.name),c.topic?str(c.topic,120):''));
+  const wrong=t=>{throw Object.assign(Error(String(t)),{told:t})};
+  const put=(item,fn,about)=>{try{fn()}catch(e){wrong(about(item.name||item.id||'',e.code==='ERR_SQLITE_ERROR'?told`id 和名字都不能重复`:cause(e)))}};
+  // The standard names and topics are known in every language. Own words stay as they are.
+  for(const s of first.seats)put(s,()=>run("INSERT INTO users(id,name,kind,owner,provider) VALUES(?,?,'bot','owner',?)",idOf(s.id),calledOf(tell(lang,s.name)),kindOf(s.provider)),(name,why)=>told`room.config.mjs 里的席位“${name}”有问题。${why}`);
+  if(first.channels[0]?.id!=='general')wrong(told`room.config.mjs 里第一个频道的 id 必须是 general`);
+  for(const c of first.channels)put(c,()=>run('INSERT INTO channels(id,name,topic) VALUES(?,?,?)',idOf(c.id),nameOf(tell(lang,c.name)),c.topic?str(tell(lang,c.topic),120):''),(name,why)=>told`room.config.mjs 里的频道“${name}”有问题。${why}`);
   if(starter){
-   const file=files.add({channel:'general',author:'system',name:'团队协作指南.md',buffer:fs.readFileSync(path.join(root,'WELCOME.md'))});
-   send('general','system',first.welcome,{file:file.id,pinned:1});
+   const guide=['WELCOME.'+lang+'.md','WELCOME.md'].map(n=>path.join(root,n)).find(n=>fs.existsSync(n));
+   const file=files.add({channel:'general',author:'system',name:say`团队协作指南.md`,buffer:fs.readFileSync(guide)});
+   send('general','system',tell(lang,first.welcome),{file:file.id,pinned:1});
   }
  }
  const tickets=new Map(),streams=new Map(),take=(...a)=>fail(accounts.limiter.take(...a),'操作太频繁，请稍等片刻再试',429);
- const assets=makeAssets(path.join(root,'public'),{hosted});
+ const assets=makeAssets(path.join(root,'public'),{hosted,lang});
  function boot(){
   fail(!hosted,'托管模式不接受本机登录链接',403);
   tickets.clear(); const x=token();tickets.set(hash(x),now()+120000);return x
@@ -177,7 +200,7 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
   t.asked||=!!one('SELECT 1 FROM ai_jobs WHERE author=?1 UNION ALL SELECT 1 FROM ai_asks WHERE asker=?1 UNION ALL SELECT 1 FROM own_talks WHERE owner=?1 LIMIT 1',uid);
   tried.set(uid,t);return t
  };
- const dots=hosted?makeDots({one,many,run,tx,hash,token,now,fail,take,jsonBody,send:(ch,...args)=>{meetings.guard(ch);return send(ch,...args)},announce}):null;
+ const dots=hosted?makeDots({say,one,many,run,tx,hash,token,now,fail,take,jsonBody,send:(ch,...args)=>{meetings.guard(ch);return send(ch,...args)},announce}):null;
  // What an AI may work on now. A client on a personal plan gets less.
  function inbox(bot,plan){
   const {news,...work}=reviews.incoming(bot,plan);if(news)announce();
@@ -190,10 +213,10 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
   if(b.action==='heartbeat'&&b.model===''){own.detach(bot.id);quietly()}
   return b.action==='watch'?{...out,hushed:true}:out
  }
- const seats=hosted?makeDotSeats({one,many,run,tx,hash,token,now,id,fail,byId,nameOf,publicData,read,take,log:accounts.log,external,post:outward,reviews,own,
+ const seats=hosted?makeDotSeats({say,lang,title,one,many,run,tx,hash,token,now,id,fail,byId,nameOf:calledOf,publicData,read,take,log:accounts.log,external,post:outward,reviews,own,
   inbox:bot=>inbox(bot,1).jobs,handIn,changed:()=>{voice.refresh();announce()}}):null;
  // For people whose page is closed.
- const alerts=hosted?makePush({one,many,run,now,fail,byId,take,external,post:outward,activity,open:key=>[...streams.values()].some(s=>s.key===key)}):null;
+ const alerts=hosted?makePush({lang,one,many,run,now,fail,byId,take,external,post:outward,activity,open:key=>[...streams.values()].some(s=>s.key===key)}):null;
  const tick=setInterval(()=>{push(': tick\n\n');accounts.limiter.sweep();seats?.wake();alerts?.changed()},18000);tick.unref();
  let origin=hosted?external:'';
  // A body that never comes holds a place. A stranger gets ten seconds for it, and
@@ -304,7 +327,7 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
      const valid=()=>one('SELECT 1 FROM invites WHERE hash=? AND used=0 AND expires>?',h,now());
      fail(valid(),'邀请已失效或已使用',403);
      if(b.check===true)return json({ok:true,host:byId('owner').name});
-     const name=nameOf(b.name),uid=id(),secret=await accounts.seal(accounts.newPassword(b.password,name));
+     const name=calledOf(b.name),uid=id(),secret=await accounts.seal(accounts.newPassword(b.password,name));
      tx(()=>{fail(valid(),'邀请已使用',403);
        fail(!one('SELECT 1 FROM users WHERE name=?',name),'名称已使用',409);
        run("INSERT INTO users(id,name,kind,pass) VALUES(?,?,'human',?)",uid,name,secret);
@@ -394,7 +417,7 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
     const attach=(name,type)=>({'Content-Type':type,'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(name).replace(/['()*]/g,k=>'%'+k.charCodeAt().toString(16))});
     // What members run on their own computers to bring an AI in.
     if(p==='/api/client'&&human){
-     take('client:'+self,6,1/20);const zip=clientPack(external||origin);
+     take('client:'+self,6,1/20);const zip=clientPack(external||origin,wanted(q.get('lang'),wanted(req.headers['accept-language'],lang)));
      res.writeHead(200,{...attach('AI-Office-Client.zip','application/zip'),'Content-Length':zip.length});return res.end(zip)
     }
     if(p==='/api/export'){
@@ -404,7 +427,7 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
       const out=activity.markdown(channel(q.get('channel')),east);
       accounts.log('export',self,null,out.name);res.writeHead(200,attach(out.name,'text/markdown; charset=utf-8'));return res.end(out.text)
      }
-     fail(admin,'需要群主操作',403);accounts.log('export',self,null,'全部记录');
+     fail(admin,'需要群主操作',403);accounts.log('export',self,null,say`全部记录`);
      res.writeHead(200,attach('ai-office-'+new Date(now()).toISOString().slice(0,10)+'.json','application/json; charset=utf-8'));
      return res.end(JSON.stringify(activity.everything(),null,1))
     }
@@ -450,7 +473,7 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
      // A quiet upload waits for the message it belongs to.
      const file=tx(()=>{
       const item=files.add({channel:ch,author:self,name,buffer,weigh});
-      if(q.get('quiet')!=='1')send(ch,self,'共享文件 · '+item.name,{file:item.id});
+      if(q.get('quiet')!=='1')send(ch,self,say`共享文件 · ${item.name}`,{file:item.id});
       return item
      });
      return done({file})
@@ -522,7 +545,7 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
     const ch=channel(b.channel),attached=human&&b.file!=null?integer(b.file):null;
     const asset=attached&&one('SELECT id,name FROM assets WHERE id=? AND author=? AND channel=? AND NOT EXISTS (SELECT 1 FROM messages WHERE file=assets.id)',attached,self,ch);
     if(attached)fail(asset,'附件已失效，请重新上传',409);
-    const text=asset&&!b.text?'共享文件 · '+asset.name:str(b.text,24000);fail(Buffer.byteLength(text)<=65536,'消息太长');
+    const text=asset&&!b.text?say`共享文件 · ${asset.name}`:str(b.text,24000);fail(Buffer.byteLength(text)<=65536,'消息太长');
     meetings.guard(ch)
     const reply=b.reply==null?null:integer(b.reply);
     if(reply){
@@ -567,7 +590,7 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
     else{
      const reviewer=reviews.credit(m.id)?.reviewer===self
      fail(human&&(m.author===self||reviewer||admin),'不可改动他人消息',403)
-     const caption=m.file&&b.action==='edit'&&m.text!=='共享文件 · '+one('SELECT name FROM assets WHERE id=?',m.file)?.name
+     const caption=m.file&&b.action==='edit'&&!onlyFile(m.text,one('SELECT name FROM assets WHERE id=?',m.file)?.name)
      fail(caption||(!m.file&&!m.link),'请从文件库删除附件')
      if(b.action==='edit')fail(!activity.isPoll(m.id),'投票发出后不能修改，请结束后重新发起',409)
      tx(()=>{
@@ -597,7 +620,7 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
     meetings.guard(f.channel)
     for(const row of many('SELECT id FROM messages WHERE '+(isLink?'link':'file')+'=?',n))reviews.invalidate(row.id)
     // Words written next to an attachment outlive the attachment.
-    if(!isLink)run("UPDATE messages SET text=text||'\n\n（附件已移除）',file=NULL WHERE file=? AND text!=?",n,'共享文件 · '+f.name);
+    if(!isLink)for(const m of many('SELECT id,text FROM messages WHERE file=?',n))if(!onlyFile(m.text,f.name))run('UPDATE messages SET text=?,file=NULL WHERE id=?',m.text+'\n\n'+say`（附件已移除）`,m.id);
     if(isLink)run('DELETE FROM links WHERE id=?',n);else files.remove(n);
     run('UPDATE messages SET text=?,file=NULL,link=NULL,pinned=0 WHERE '+(isLink?'link':'file')+'=?','[资料已移除]',n);
     if(f.author!==self)accounts.log('file-removed',self,f.author,f.name);
@@ -616,7 +639,7 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
    if(p==='/api/botname'){
     const bot=byId(b.id)
     fail(bot?.kind==='bot'&&(admin||bot.owner===self),'无权更名',403)
-    const name=nameOf(b.name);fail(!one('SELECT 1 FROM users WHERE id!=? AND name=?',bot.id,name),'名称已使用',409)
+    const name=calledOf(b.name);fail(!one('SELECT 1 FROM users WHERE id!=? AND name=?',bot.id,name),'名称已使用',409)
     run('UPDATE users SET name=? WHERE id=?',name,bot.id);return done()
    }
    if(p==='/api/logout'){accounts.close('hash=?',key);res.setHeader('Clear-Site-Data','"cache"');return done()}
@@ -626,8 +649,8 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
      const x=byId(uid);fail(x&&x.owner===self&&x.kind==='bot','只能配对自己的 AI',403);
      fail(x.provider!=='dot','这个席位是给 ChatGPT 的 Dot 用的，请到 设置 → ChatGPT Dot 里连接',409)
     }else{
-     const name=nameOf(b.name),same=one('SELECT kind,owner,active FROM users WHERE name=?',name);
-     fail(!same,same?.kind==='bot'&&same.owner===self&&same.active?'你已经有一个叫“'+name+'”的 AI。在成员页点开它，用「连接客户端」就能接上，不用再加一个':'这个名称已占用',409);
+     const name=calledOf(b.name),same=one('SELECT kind,owner,active FROM users WHERE name=?',name);
+     fail(!same,same?.kind==='bot'&&same.owner===self&&same.active?told`你已经有一个叫“${name}”的 AI。在成员页点开它，用「连接客户端」就能接上，不用再加一个`:'这个名称已占用',409);
      fail(one("SELECT count(*) k FROM users WHERE owner=? AND active=1",self).k<24,'已达席位上限');
      fail(one('SELECT count(*) k FROM users WHERE owner=?',self).k<200,'加过的 AI 太多了，请用已有的席位重新连接',409);
      run("INSERT INTO users(id,name,kind,owner,provider) VALUES(?,?,'bot',?,?)",uid,name,self,kindOf(b.provider))
@@ -666,11 +689,11 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
     const next=await accounts.seal(accounts.newPassword(b.password,me.name,14));
     fail(auth()?.id===self,'登录已失效',401);
     run('UPDATE users SET pass=? WHERE id=?',next,self);
-    accounts.close('uid=? AND hash<>?',self,key);accounts.log('password',self,self,'本机设置');
+    accounts.close('uid=? AND hash<>?',self,key);accounts.log('password',self,self,say`本机设置`);
     return done()
    }
    if(p==='/api/profile'){
-    const name=nameOf(b.name);fail(!one('SELECT 1 FROM users WHERE id!=? AND name=?',self,name),'名称已使用',409);
+    const name=calledOf(b.name);fail(!one('SELECT 1 FROM users WHERE id!=? AND name=?',self,name),'名称已使用',409);
     run("UPDATE users SET name=? WHERE id=?",name,self);return done()
    }
    fail(false,'没有此操作',404)
@@ -678,7 +701,7 @@ export function makeRoom({dir,owner='Owner',external='',starter=true,hosted=fals
    // Name the failing route and the error only. Never a body, query or cookie.
    // A connection that was cut is not worth a line, or a stranger fills the log.
    if(!e.status&&e.code!=='ECONNRESET')console.error('ai-office 500 '+route.replace(/[^\w/-]/g,'').slice(0,60)+' '+(e.code||e.name));
-   if(!res.headersSent)json({error:e.status?e.message:'服务暂不可用',...(e.need?{need:e.need}:{})},e.status||500);else res.end()
+   if(!res.headersSent)json({error:tell(wanted(req.headers['accept-language'],lang),e.status?e.told??e.message:'服务暂不可用'),...(e.need?{need:e.need}:{})},e.status||500);else res.end()
   }
  });
  const voice=attachVoice({server,origin:()=>origin,external,cookieName,hash,one,now,

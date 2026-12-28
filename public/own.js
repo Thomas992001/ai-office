@@ -1,16 +1,17 @@
 // The private room: a person and their own AIs, several models side by side.
 // The same view holds a chair at a colleague's AI, for questions about work.
 // Nothing said in here reaches a channel unless its owner sends it there.
-import {$,$$,html,none,put,draw,patch,make,keep,debounce,narrow,touch,calm,clock,full,when,copy} from './util.js'
+import {$,$$,html,tr,rich,none,put,draw,patch,make,keep,debounce,narrow,touch,calm,clock,full,mid,when,copy} from './util.js'
 import {icon} from './icons.js'
 import {mascot} from './art.js'
 import {markdown,nameBook,oneLine} from './markdown.js'
 import {workIn,nameFor} from './work.js'
+import {known as told} from './lang.js'
 import {S,on,emit,api,user,myBots,bots,working,isDot,reachOf,openChannels,pathOf,refresh,nudge} from './store.js'
 import {act,run,toast,good,dialog,ask,menu,pop,area,choose,field,options,fault} from './ui.js'
-import {avatar,badge,whyLong,absent,queued,writing} from './parts.js'
+import {avatar,badge,whyLong,absent,notYet,queued,writing} from './parts.js'
 import {depth,canPick,modelNow} from './models.js'
-import {ownPlan,reachText} from './asks.js'
+import {ownPlan,spends,reachText} from './asks.js'
 import {go,route} from './router.js'
 
 const most=8,running=new Set(['waiting','queued','working'])
@@ -40,14 +41,14 @@ function lineup(){
 }
 function labels(list){
  const plain=list.map(c=>modelIn(c)?.name||user(c.bot).name)
- return plain.map((n,i)=>plain.indexOf(n)!==plain.lastIndexOf(n)?n+'（'+user(list[i].bot).name+'）':n)
+ return plain.map((n,i)=>plain.indexOf(n)!==plain.lastIndexOf(n)?tr`${n}（${user(list[i].bot).name}）`:n)
 }
 const same=(a,b)=>a.bot===b.bot&&a.model===b.model
 // Every model that can be asked by name: the line-up, earlier guests, and then
 // all the others. Two AIs may offer the same one.
 function known(){
  const now=lineup(),names=labels(now),out=new Map(names.map((n,i)=>[n,now[i]]))
- const add=(n,c)=>{if([...out.values()].some(x=>same(x,c)))return;if(out.has(n))n+='（'+user(c.bot).name+'）';if(!out.has(n))out.set(n,c)}
+ const add=(n,c)=>{if([...out.values()].some(x=>same(x,c)))return;if(out.has(n))n=tr`${n}（${user(c.bot).name}）`;if(!out.has(n))out.set(n,c)}
  for(const p of posts().toReversed())for(const c of p.crew||[])if(user(c.bot).owner===S.me)add(c.name,{bot:c.bot,model:c.use?.model||'',effort:c.use?.effort||''})
  for(const b of myBots())if(b.paired){const all=offers(b.id);for(const m of all)add(m.name,{bot:b.id,model:m.id,effort:m.effort||''});if(!all.length)add(b.name,{bot:b.id,model:'',effort:''})}
  return out
@@ -108,7 +109,7 @@ export async function openOwn(){
  }else{
   chair=''
   try{if(!await load(id==='new'?0:Number(id)||0))return}
-  catch(e){if(e.status!==404&&e.status!==400)throw e;toast('这段对话已经不在了');return go('own',{replace:true})}
+  catch(e){if(e.status!==404&&e.status!==400)throw e;toast(tr`这段对话已经不在了`);return go('own',{replace:true})}
  }
  if(route.view!=='own'||route.id!==id)return
  ready=true;paintOwn();emit('own-lists')
@@ -127,35 +128,35 @@ const running_=t=>t.busy?html`<i class="ellipsis"><i></i><i></i><i></i></i>`:non
 export function ownSide(phone){
  if(!talks)return html`<div class="skeleton"><i></i><i></i><i></i></div>`
  const here=id=>route.view==='own'&&String(id)===String(route.id),mine=talks.filter(t=>!t.seat),others=bots().filter(b=>b.owner!==S.me&&(b.paired&&!isDot(b)||talks.some(t=>t.seat===b.id)))
- const row=t=>html`<button type="button" class="chan topic1 ${here(t.id)?'on':''} ${t.fresh?'fresh':''}" data-act="ownopen" data-id="${t.id}" ${here(t.id)?html`aria-current="page"`:none}><span class="cicon">${icon('chat',phone?20:16)}</span><span class="grow"><span class="cname">${t.title||'新话题'}</span>${phone?html`<span class="cline">${t.busy?'正在回答':'更新于 '+when(t.updated)}</span>`:none}</span>${running_(t)}${t.fresh&&!here(t.id)?badge(t.fresh):none}</button>`
- return html`<h2><span class="grow">我和我的 AI</span></h2>
-  ${myBots().some(b=>b.paired)||mine.length?html`<button type="button" class="chan newtalk ${here('new')?'on':''}" data-act="ownnew"><span class="cicon">${icon('plus',phone?20:16)}</span><span class="grow"><span class="cname">新话题</span>${phone?html`<span class="cline">几个模型一起答，也可以派活</span>`:none}</span></button>`:html`<button type="button" class="chan newtalk" data-act="addbot"><span class="cicon">${icon('bot',phone?20:16)}</span><span class="grow"><span class="cname">接入我的 AI</span>${phone?html`<span class="cline">接上就能在这里问它、给它派活</span>`:none}</span></button>`}
+ const row=t=>html`<button type="button" class="chan topic1 ${here(t.id)?'on':''} ${t.fresh?'fresh':''}" data-act="ownopen" data-id="${t.id}" ${here(t.id)?html`aria-current="page"`:none}><span class="cicon">${icon('chat',phone?20:16)}</span><span class="grow"><span class="cname">${t.title||tr`新话题`}</span>${phone?html`<span class="cline">${t.busy?tr`正在回答`:tr`更新于 ${mid(when(t.updated))}`}</span>`:none}</span>${running_(t)}${t.fresh&&!here(t.id)?badge(t.fresh):none}</button>`
+ return html`<h2><span class="grow">${tr`我和我的 AI`}</span></h2>
+  ${myBots().some(b=>b.paired)||mine.length?html`<button type="button" class="chan newtalk ${here('new')?'on':''}" data-act="ownnew"><span class="cicon">${icon('plus',phone?20:16)}</span><span class="grow"><span class="cname">${tr`新话题`}</span>${phone?html`<span class="cline">${tr`几个模型一起答，也可以派活`}</span>`:none}</span></button>`:html`<button type="button" class="chan newtalk" data-act="addbot"><span class="cicon">${icon('bot',phone?20:16)}</span><span class="grow"><span class="cname">${tr`接入我的 AI`}</span>${phone?html`<span class="cline">${tr`接上就能在这里问它、给它派活`}</span>`:none}</span></button>`}
   ${mine.map(row)}
-  ${others.length?html`<h2><span class="grow">问别人的 AI</span></h2>${others.map(b=>{const t=talks.find(t=>t.seat===b.id),r=reachOf(b),on=here(t?.id||'with-'+b.id);return html`<button type="button" class="airow ${on?'on':''}" data-act="ownchair" data-id="${b.id}" title="${user(b.owner).name} 的 AI">${avatar(b,phone?36:24)}<span class="grow"><b>${b.name}</b><small>${phone?reachText(b,r):user(b.owner).name}</small></span>${t?running_(t):none}${t?.fresh&&!on?badge(t.fresh):r.how==='closed'?html`<span class="st">${r.own?'本人专用':'不接'}</span>`:none}</button>`})}`:none}
-  ${visits.length?html`<h2><span class="grow">来问我的 AI</span></h2>${visits.map(v=>{const n=S.own.asked.filter(a=>a.talk===v.id).length;return html`<button type="button" class="airow ${here(v.id)?'on':''}" data-act="ownopen" data-id="${v.id}">${avatar(user(v.owner),phone?36:24)}<span class="grow"><b>${user(v.owner).name}</b><small>问 ${user(v.seat).name}</small></span>${n?html`<span class="st you">等你点头</span>`:running_(v)}</button>`})}`:none}`
+  ${others.length?html`<h2><span class="grow">${tr`问别人的 AI`}</span></h2>${others.map(b=>{const t=talks.find(t=>t.seat===b.id),r=reachOf(b),on=here(t?.id||'with-'+b.id);return html`<button type="button" class="airow ${on?'on':''}" data-act="ownchair" data-id="${b.id}" title="${tr`${user(b.owner).name} 的 AI`}">${avatar(b,phone?36:24)}<span class="grow"><b>${b.name}</b><small>${phone?reachText(b,r):user(b.owner).name}</small></span>${t?running_(t):none}${t?.fresh&&!on?badge(t.fresh):r.how==='closed'?html`<span class="st">${r.own?tr`本人专用`:tr`不接{#chip}`}</span>`:none}</button>`})}`:none}
+  ${visits.length?html`<h2><span class="grow">${tr`来问我的 AI`}</span></h2>${visits.map(v=>{const n=S.own.asked.filter(a=>a.talk===v.id).length;return html`<button type="button" class="airow ${here(v.id)?'on':''}" data-act="ownopen" data-id="${v.id}">${avatar(user(v.owner),phone?36:24)}<span class="grow"><b>${user(v.owner).name}</b><small>${tr`问 ${user(v.seat).name}{#row}`}</small></span>${n?html`<span class="st you">${tr`等你点头`}</span>`:running_(v)}</button>`})}`:none}`
 }
 
 // ---- One answer
 const pickOf=j=>{const m=j.pick&&offers(j.bot).find(x=>x.id===j.pick.model);return j.pick?depth(level(m,j.pick.effort)||j.pick.effort):''}
-const how=b=>isDot(b)?'怎么让它听':'怎么打开'
+const how=b=>isDot(b)?tr`怎么让它听`:tr`怎么打开`
 const tickers=j=>html`<time data-since="${j.updated}"></time>`
 function status(j){
  const b=user(j.bot),own=b.owner===S.me
- if(j.status==='waiting')return host()?none:html`<p class="wait">${icon('clock',15)}<span>等 ${user(b.owner).name} 同意，同意以后就会回答。</span></p>`
- if(j.status==='declined')return html`<p class="wait">${icon('info',15)}<span>${j.how==='late'?'等得太久，这个问题过期了。':user(b.owner).name+' 这次没有同意。'}</span></p>`
- if(j.status==='queued')return working(b)||!own&&b.paired?html`<p class="wait">${icon('clock',15)}<span>${isDot(b)?queued(b):'排队中'}</span></p>`:html`<p class="wait off">${icon('clock',15)}<span>${b.name} ${isDot(b)?'还没开始听群里的消息。开始以后':'没开机。打开以后'}，它会接着回答。${own?html`<button type="button" class="linkbtn" data-act="howai" data-id="${b.id}">${how(b)}</button>`:none}</span></p>`
+ if(j.status==='waiting')return host()?none:html`<p class="wait">${icon('clock',15)}<span>${tr`等 ${user(b.owner).name} 同意，同意以后就会回答。`}</span></p>`
+ if(j.status==='declined')return html`<p class="wait">${icon('info',15)}<span>${j.how==='late'?tr`等得太久，这个问题过期了。`:tr`${user(b.owner).name} 这次没有同意。`}</span></p>`
+ if(j.status==='queued')return working(b)||!own&&b.paired?html`<p class="wait">${icon('clock',15)}<span>${isDot(b)?queued(b):tr`排队中`}</span></p>`:html`<p class="wait off">${icon('clock',15)}<span>${isDot(b)?tr`${b.name} 还没开始听群里的消息。开始以后，它会接着回答。`:tr`${b.name} 没开机。打开以后，它会接着回答。`}${own?html`<button type="button" class="linkbtn" data-act="howai" data-id="${b.id}">${how(b)}</button>`:none}</span></p>`
  // A Dot may have stopped to ask its owner, over there.
- if(j.status==='working'&&isDot(b))return html`<p class="wait on"><i class="ellipsis"><i></i><i></i><i></i></i><span>${writing(b)}</span>${tickers(j)}${own?html`<small data-late="${j.updated}" hidden>还没回来？去 ChatGPT 看看，它可能在等你点头。</small>`:none}</p>`
- if(j.status==='working')return own&&!working(b)?html`<p class="wait off">${icon('warn',15)}<span>${b.name} 断线了，不知道有没有写完。${host()?none:html`<button type="button" class="linkbtn" data-act="ownagain" data-id="${j.id}">重新回答</button>`}</span></p>`:html`<p class="wait on"><i class="ellipsis"><i></i><i></i><i></i></i><span>正在写</span>${tickers(j)}</p>`
- const note=j.status==='failed'?whyLong(j.note,b):'已经停下。'
- return html`<p class="wait ${j.status==='failed'?'bad':''}">${icon(j.status==='failed'?'warn':'info',15)}<span>${note}${host()||other()?none:html`<button type="button" class="linkbtn" data-act="ownredo" data-id="${j.id}" aria-haspopup="menu">再试一次${icon('down',13)}</button>`}</span></p>`
+ if(j.status==='working'&&isDot(b))return html`<p class="wait on"><i class="ellipsis"><i></i><i></i><i></i></i><span>${writing(b)}</span>${tickers(j)}${own?html`<small data-late="${j.updated}" hidden>${tr`还没回来？去 ChatGPT 看看，它可能在等你点头。`}</small>`:none}</p>`
+ if(j.status==='working')return own&&!working(b)?html`<p class="wait off">${icon('warn',15)}<span>${tr`${b.name} 断线了，不知道有没有写完。`}${host()?none:html`<button type="button" class="linkbtn" data-act="ownagain" data-id="${j.id}">${tr`重新回答`}</button>`}</span></p>`:html`<p class="wait on"><i class="ellipsis"><i></i><i></i><i></i></i><span>${tr`正在写`}</span>${tickers(j)}</p>`
+ const note=j.status==='failed'?whyLong(j.note,b):tr`已经停下。`
+ return html`<p class="wait ${j.status==='failed'?'bad':''}">${icon(j.status==='failed'?'warn':'info',15)}<span>${note}${host()||other()?none:html`<button type="button" class="linkbtn" data-act="ownredo" data-id="${j.id}" aria-haspopup="menu">${tr`再试一次`}${icon('down',13)}</button>`}</span></p>`
 }
 // A shared-out job lists its parts below, so the text need not repeat them.
 const plain=(text,parts)=>parts?text.split('\n').reduce((a,l)=>{if(/^\s*[-*+] +\[ \] /.test(l))a.cut=true;else if(!(a.cut&&/^(?: {2}|\t)/.test(l)&&l.trim())){a.cut=a.cut&&!l.trim();a.out.push(l)}return a},{out:[]}).out.join('\n').trim():text
 function answer(j,{card=false,parts=false,lead=''}={}){
  const p=posts().find(p=>p.job===j.id),b=user(j.bot),own=b.owner===S.me&&!other(),text=p&&plain(p.text,parts)
  return html`<article class="ans ${card?'tile':''} ${j.status}" data-job="${j.id}"><header>${avatar(b,24)}<b>${j.name}</b><small title="${j.model||''}">${[pickOf(j),lead].filter(Boolean).join(' · ')}</small>${p?html`<time title="${full(p.created)}">${clock(p.created)}</time>`:none}</header>
-  ${p?html`${text?html`<div class="md">${markdown(text,{names:book()})}</div>`:none}<footer><button type="button" class="iconbtn tiny" data-act="owncopy" data-id="${p.id}" title="复制" aria-label="复制">${icon('copy',15)}</button>${own?html`${j.kind==='split'&&parts?none:html`<button type="button" class="iconbtn tiny" data-act="ownshare" data-id="${p.id}" title="发到讨论" aria-label="发到讨论">${icon('forward',15)}</button>`}${['ask','work','round','call'].includes(j.kind)?html`<button type="button" class="iconbtn tiny" data-act="ownredo" data-id="${j.id}" title="重新回答，或换个模型" aria-label="重新回答" aria-haspopup="menu">${icon('refresh',15)}</button>`:none}<button type="button" class="iconbtn tiny" data-act="owndrop" data-id="${p.id}" title="删除这条" aria-label="删除这条">${icon('trash',15)}</button>`:none}</footer>`:status(j)}</article>`
+  ${p?html`${text?html`<div class="md">${markdown(text,{names:book()})}</div>`:none}<footer><button type="button" class="iconbtn tiny" data-act="owncopy" data-id="${p.id}" title="${tr`复制`}" aria-label="${tr`复制`}">${icon('copy',15)}</button>${own?html`${j.kind==='split'&&parts?none:html`<button type="button" class="iconbtn tiny" data-act="ownshare" data-id="${p.id}" title="${tr`发到讨论`}" aria-label="${tr`发到讨论`}">${icon('forward',15)}</button>`}${['ask','work','round','call'].includes(j.kind)?html`<button type="button" class="iconbtn tiny" data-act="ownredo" data-id="${j.id}" title="${tr`重新回答，或换个模型`}" aria-label="${tr`重新回答`}" aria-haspopup="menu">${icon('refresh',15)}</button>`:none}<button type="button" class="iconbtn tiny" data-act="owndrop" data-id="${p.id}" title="${tr`删除这条`}" aria-label="${tr`删除这条`}">${icon('trash',15)}</button>`:none}</footer>`:status(j)}</article>`
 }
 const wideOpen=new Set()
 function fold(){
@@ -164,32 +165,32 @@ function fold(){
   const id=+n.dataset.job,long=md.scrollHeight>620;n.classList.toggle('folded',long&&!wideOpen.has(id))
   let b=$('.unfold',n);if(!long){b?.remove();continue}
   if(!b){b=make(html`<button type="button" class="unfold" data-act="ownunfold" data-id="${id}"></button>`);md.after(b)}
-  b.textContent=wideOpen.has(id)?'收起':'展开全文'
+  b.textContent=wideOpen.has(id)?tr`收起`:tr`展开全文`
  }
 }
-const lead=j=>{if(j.kind!=='call')return j.kind==='round'?'看过大家的回答':'';const p=posts().find(p=>p.id===j.source);return p?'接 '+(p.name||user(p.author).name)+' 的话':''}
+const lead=j=>{if(j.kind!=='call')return j.kind==='round'?tr`看过大家的回答`:'';const p=posts().find(p=>p.id===j.source);return p?tr`接 ${p.name||user(p.author).name} 的话`:''}
 
 // The parts of a shared-out job, ticked off one by one.
 const unfolded=new Set()
 function board(parts,merge){
  const done=parts.filter(j=>j.status==='done').length,stuck=parts.some(j=>['failed','stopped'].includes(j.status)),run_=parts.some(j=>running.has(j.status))
- return html`<section class="parts"><header>${icon('grid',15)}<b>分工</b><progress max="${parts.length}" value="${done}"></progress><small>${done}/${parts.length}</small></header>
+ return html`<section class="parts"><header>${icon('grid',15)}<b>${tr`分工`}</b><progress max="${parts.length}" value="${done}"></progress><small>${done}/${parts.length}</small></header>
   ${parts.map(j=>{const p=posts().find(p=>p.job===j.id),open=unfolded.has(j.id);return html`<div class="part ${j.status}"><button type="button" class="pline ${j.status==='done'?'done':running.has(j.status)?'doing':''}" data-act="ownpart" data-id="${j.id}" ${p?html`aria-expanded="${String(open)}"`:html`disabled`}><i class="ring"></i><span class="grow"><b>${j.title}</b></span><small>${j.name}</small>${p?icon('down',14):none}</button>${p?open?html`<div class="md">${markdown(p.text,{names:book()})}</div>`:none:j.status==='queued'&&working(user(j.bot))?none:status(j)}</div>`})}
-  ${stuck&&!run_&&done&&!merge?html`<footer><span>有几份没做成。</span><button type="button" class="btn small" data-act="ownmerge" data-id="${parts[0].root}">先用做好的合成一份</button></footer>`:none}</section>`
+  ${stuck&&!run_&&done&&!merge?html`<footer><span>${tr`有几份没做成。`}</span><button type="button" class="btn small" data-act="ownmerge" data-id="${parts[0].root}">${tr`先用做好的合成一份`}</button></footer>`:none}</section>`
 }
 // Shared-out work is finished with the one result made of its parts.
 function workState(list){
- if(list.some(j=>running.has(j.status)))return html`<i class="tag working">在做</i>`
+ if(list.some(j=>running.has(j.status)))return html`<i class="tag working">${tr`在做`}</i>`
  const shared=list.some(j=>j.kind==='part'),ok=list.some(j=>j.status==='done'&&(!shared||j.kind==='merge'))
- return ok?html`<i class="tag ok">做好了</i>`:html`<i class="tag failed">${shared?'没做完':'没做成'}</i>`
+ return ok?html`<i class="tag ok">${tr`做好了`}</i>`:html`<i class="tag failed">${shared?tr`没做完`:tr`没做成`}</i>`
 }
 function question(p,list){
  const mine=p.author===S.me,u=user(p.author)
- if(p.kind==='round')return html`<div class="echo">${icon('forward',15)}<span>互相看看，各自再说一次</span></div>`
- return html`<div class="q ${mine?'':'theirs'}">${mine?none:html`<header>${avatar(u,24)}<b>${u.name}</b><time>${clock(p.created)}</time></header>`}${p.title?html`<p class="workline">${icon('task',14)}<b>派活</b><span>${p.title}</span>${workState(list)}</p>`:none}<div class="bub md">${markdown(p.text,{names:book()})}</div>${mine?html`<div class="qtools"><time title="${full(p.created)}">${clock(p.created)}</time><button type="button" class="iconbtn tiny" data-act="ownreuse" data-id="${p.id}" title="改一改再问" aria-label="改一改再问">${icon('edit',14)}</button><button type="button" class="iconbtn tiny" data-act="owncopy" data-id="${p.id}" title="复制" aria-label="复制">${icon('copy',14)}</button>${other()?none:html`<button type="button" class="iconbtn tiny" data-act="owndrop" data-id="${p.id}" title="删除这一轮" aria-label="删除这一轮">${icon('trash',14)}</button>`}</div>`:none}</div>`
+ if(p.kind==='round')return html`<div class="echo">${icon('forward',15)}<span>${tr`互相看看，各自再说一次`}</span></div>`
+ return html`<div class="q ${mine?'':'theirs'}">${mine?none:html`<header>${avatar(u,24)}<b>${u.name}</b><time>${clock(p.created)}</time></header>`}${p.title?html`<p class="workline">${icon('task',14)}<b>${tr`派活`}</b><span>${p.title}</span>${workState(list)}</p>`:none}<div class="bub md">${markdown(p.text,{names:book()})}</div>${mine?html`<div class="qtools"><time title="${full(p.created)}">${clock(p.created)}</time><button type="button" class="iconbtn tiny" data-act="ownreuse" data-id="${p.id}" title="${tr`改一改再问`}" aria-label="${tr`改一改再问`}">${icon('edit',14)}</button><button type="button" class="iconbtn tiny" data-act="owncopy" data-id="${p.id}" title="${tr`复制`}" aria-label="${tr`复制`}">${icon('copy',14)}</button>${other()?none:html`<button type="button" class="iconbtn tiny" data-act="owndrop" data-id="${p.id}" title="${tr`删除这一轮`}" aria-label="${tr`删除这一轮`}">${icon('trash',14)}</button>`}</div>`:none}</div>`
 }
 // The owner of the AI decides right here, or on the first page.
-const decide=j=>html`<section class="askcard"><header>${avatar(user(j.bot),24)}<b>${user(view.talk.owner).name} 想私下问你的 ${user(j.bot).name}</b></header><footer>${ownActs({id:j.id,bot:j.bot})}<small>${ownNote(j.bot)}</small></footer></section>`
+const decide=j=>html`<section class="askcard"><header>${avatar(user(j.bot),24)}<b>${tr`${user(view.talk.owner).name} 想私下问你的 ${user(j.bot).name}`}</b></header><footer>${ownActs({id:j.id,bot:j.bot})}<small>${ownNote(j.bot)}</small></footer></section>`
 function turnRows(p,last){
  const list=jobs().filter(j=>j.root===p.id),head=list.filter(j=>['ask','work','round','guest','split'].includes(j.kind)),parts=list.filter(j=>j.kind==='part'),merge=list.find(j=>j.kind==='merge'),calls=list.filter(j=>j.kind==='call')
  const rows=[['q',question(p,list)]],several=head.length>1,wide='n'+Math.min(head.length,5)
@@ -197,30 +198,30 @@ function turnRows(p,last){
  if(several)rows.push(['g'+wide,html`<div class="answers ${wide}"></div>`])
  else for(const j of head)if(!(j.status==='waiting'&&host()))rows.push(['j'+j.id,answer(j,{parts:parts.length>0,lead:lead(j)})])
  if(parts.length)rows.push(['p',board(parts,merge)])
- if(merge)rows.push(['j'+merge.id,answer(merge,{lead:'合成一份'})])
+ if(merge)rows.push(['j'+merge.id,answer(merge,{lead:tr`合成一份`})])
  for(const j of calls)rows.push(['j'+j.id,answer(j,{lead:lead(j)})])
  const done=list.filter(j=>j.status==='done'),names=new Set(head.filter(j=>j.status==='done').map(j=>j.name))
- if(last&&!other()&&!list.some(j=>running.has(j.status))&&done.length&&names.size>1)rows.push(['x',html`<div class="onext"><button type="button" class="btn small" data-act="ownround">${icon('forward',15)}互相看看</button><button type="button" class="btn small" data-act="ownsum">${icon('list',15)}汇总成一份</button></div>`])
+ if(last&&!other()&&!list.some(j=>running.has(j.status))&&done.length&&names.size>1)rows.push(['x',html`<div class="onext"><button type="button" class="btn small" data-act="ownround">${icon('forward',15)}${tr`互相看看`}</button><button type="button" class="btn small" data-act="ownsum">${icon('list',15)}${tr`汇总成一份`}</button></div>`])
  return {rows,head}
 }
-const starters=[['想一想','这个问题还有哪些解法？各说一个最推荐的，讲清楚代价。'],['挑毛病','下面这个方案最大的漏洞在哪？\n\n'],['派个活','帮我把下面的记录整理成三条结论和待办。\n\n']]
+const starters=[[tr`想一想`,tr`这个问题还有哪些解法？各说一个最推荐的，讲清楚代价。`],[tr`挑毛病`,tr`下面这个方案最大的漏洞在哪？\n\n`],[tr`派个活`,tr`帮我把下面的记录整理成三条结论和待办。\n\n`]]
 function blank(){
  if(other()){
   const b=user(other()),boss=user(b.owner).name,r=reachOf(b)
-  return html`<div class="blank">${mascot('look',118)}<h2>问问 ${b.name}</h2><p>${isDot(b)?'它是 '+boss+' 的 ChatGPT Dot，回答要先给 '+boss+' 看过。想问它，请在讨论里 @ 它。':r.own?'它用的是 '+boss+' 的个人套餐，按服务商的规定只能由本人使用。':r.how==='closed'?boss+' 现在没有让它接别人的问题。':'它是 '+boss+' 的 AI，只聊工作。要它动手做事，得由 '+boss+' 来派。'}</p>${r.how==='closed'?none:html`<p class="hintline">${icon('eye',14)} ${boss} 看得到你们聊了什么${r.how==='auto'&&r.left>0?'。今天还能直接问 '+r.left+' 次。':'，每次问之前会先征求同意。'}</p>`}</div>`
+  return html`<div class="blank">${mascot('look',118)}<h2>${tr`问问 ${b.name}`}</h2><p>${isDot(b)?tr`它是 ${boss} 的 ChatGPT Dot，回答要先给 ${boss} 看过。想问它，请在讨论里 @ 它。`:r.own?tr`它用的是 ${boss} 的个人套餐，按服务商的规定只能由本人使用。`:r.how==='closed'?tr`${boss} 现在没有让它接别人的问题。`:tr`它是 ${boss} 的 AI，只聊工作。要它动手做事，得由 ${boss} 来派。`}</p>${r.how==='closed'?none:html`<p class="hintline">${icon('eye',14)} ${r.how==='auto'&&r.left>0?tr`${boss} 看得到你们聊了什么。今天还能直接问 ${r.left} 次。`:tr`${boss} 看得到你们聊了什么，每次问之前会先征求同意。`}</p>`}</div>`
  }
  if(!lineup().length){
   const lent=bots().filter(b=>b.owner!==S.me&&b.paired&&!isDot(b)&&reachOf(b).how!=='closed').sort((a,b)=>working(b)-working(a)).slice(0,4)
-  return html`<div class="blank">${mascot('box',132)}<h2>在这里和 AI 单独说话</h2><p>接入自己的 AI，就能问它、给它派活，<br>还能一次问几个模型。</p><button type="button" class="btn primary" data-act="addbot">接入我的 AI</button>
-   ${lent.length?html`<div class="lent"><h3>还没有自己的 AI？先问问同事的</h3>${lent.map(b=>html`<button type="button" data-act="ownchair" data-id="${b.id}">${avatar(b,36,{dot:true})}<span class="grow"><b>${b.name}</b><small>${reachText(b,reachOf(b))}</small></span>${icon('right',16)}</button>`)}</div>`:none}</div>`
+  return html`<div class="blank">${mascot('box',132)}<h2>${tr`在这里和 AI 单独说话`}</h2><p>${rich`接入自己的 AI，就能问它、给它派活，<br>还能一次问几个模型。`}</p><button type="button" class="btn primary" data-act="addbot">${tr`接入我的 AI`}</button>
+   ${lent.length?html`<div class="lent"><h3>${tr`还没有自己的 AI？先问问同事的`}</h3>${lent.map(b=>html`<button type="button" data-act="ownchair" data-id="${b.id}">${avatar(b,36,{dot:true})}<span class="grow"><b>${b.name}</b><small>${reachText(b,reachOf(b))}</small></span>${icon('right',16)}</button>`)}</div>`:none}</div>`
  }
- return html`<div class="blank">${mascot('look',118)}<h2>这里只有你和你的 AI</h2><p>问一句，选中的模型各答一份。<br>直接说要做什么，就算派活。</p><div class="starters">${starters.map(([t,x],i)=>html`<button type="button" data-act="ownstart" data-id="${i}"><b>${t}</b><span>${oneLine(x,40)}</span></button>`)}</div></div>`
+ return html`<div class="blank">${mascot('look',118)}<h2>${tr`这里只有你和你的 AI`}</h2><p>${rich`问一句，选中的模型各答一份。<br>直接说要做什么，就算派活。`}</p><div class="starters">${starters.map(([t,x],i)=>html`<button type="button" data-act="ownstart" data-id="${i}"><b>${t}</b><span>${oneLine(x,40)}</span></button>`)}</div></div>`
 }
 function paintFeed(){
  const all=posts(),turns=all.filter(p=>p.root==null),rows=[]
- if(view?.more)rows.push(['older',html`<div class="loadline"><button type="button" class="btn small" data-act="ownolder">更早的内容</button></div>`])
+ if(view?.more)rows.push(['older',html`<div class="loadline"><button type="button" class="btn small" data-act="ownolder">${tr`更早的内容`}</button></div>`])
  for(const p of turns)rows.push(['t'+p.id,html`<section class="oturn" data-id="${p.id}"></section>`])
- if(sending)rows.push(['s',html`<section class="oturn sending"><div class="q"><div class="bub md">${markdown(sending.text,{names:book()})}</div><div class="qtools"><small>发送中</small></div></div></section>`])
+ if(sending)rows.push(['s',html`<section class="oturn sending"><div class="q"><div class="bub md">${markdown(sending.text,{names:book()})}</div><div class="qtools"><small>${tr`发送中`}</small></div></div></section>`])
  if(!rows.length)rows.push(['blank',blank()])
  patch(feed,rows)
  for(const node of feed.children){
@@ -232,7 +233,7 @@ function paintFeed(){
  }
  fold();tick();more()
 }
-function tick(){for(const t of $$('[data-since]',feed)){const s=Math.max(0,Math.round((Date.now()-t.dataset.since)/1000));t.textContent=s<60?s+' 秒':Math.floor(s/60)+' 分 '+String(s%60).padStart(2,'0')+' 秒'}for(const t of $$('[data-late]',feed))t.hidden=Date.now()-t.dataset.late<240_000}
+function tick(){for(const t of $$('[data-since]',feed)){const s=Math.max(0,Math.round((Date.now()-t.dataset.since)/1000));t.textContent=s<60?tr`${s} 秒`:tr`${Math.floor(s/60)} 分 ${String(s%60).padStart(2,'0')} 秒`}for(const t of $$('[data-late]',feed))t.hidden=Date.now()-t.dataset.late<240_000}
 setInterval(()=>{if(feed?.isConnected&&!document.hidden)tick()},1000)
 
 // Answers are read from their beginning, so a new one never moves the page. The
@@ -253,13 +254,13 @@ export const ownSeen=()=>seen()
 // ---- Frame
 function head(){
  const t=view?.talk,b=other()&&user(other())
- const title=host()?user(t.owner).name+' 问 '+b.name:b?'问 '+b.name:t?.title||'新话题'
- const note=host()?html`${icon('eye',14)} 这是同事和你的 AI 的对话，你可以看`:b?html`${icon('eye',14)} ${user(b.owner).name} 也看得到，只聊工作`:html`${icon('lock',13)} 只有你看得到`
- return html`<button type="button" class="iconbtn backbtn" data-act="ownhome" aria-label="返回">${icon('left',22)}</button><div class="htitle"><div>${b?avatar(b,28):none}<h1>${title}</h1></div><button type="button" class="topic" data-act="ownwho">${note}</button></div>
-  <div class="htools">${busyHere().length&&!host()?html`<button type="button" class="btn small" data-act="ownstop"><i class="stopmark"></i>停下</button>`:none}${b?none:html`<button type="button" class="iconbtn" data-act="ownnew" title="新话题" aria-label="新话题">${icon('edit',18)}</button>`}${t?html`<button type="button" class="iconbtn" data-act="ownmenu" title="更多" aria-label="更多" aria-haspopup="menu">${icon('more',19)}</button>`:none}</div>`
+ const title=host()?tr`${user(t.owner).name} 问 ${b.name}`:b?tr`问 ${b.name}`:t?.title||tr`新话题`
+ const note=host()?html`${icon('eye',14)} ${tr`这是同事和你的 AI 的对话，你可以看`}`:b?html`${icon('eye',14)} ${tr`${user(b.owner).name} 也看得到，只聊工作`}`:html`${icon('lock',13)} ${tr`只有你看得到`}`
+ return html`<button type="button" class="iconbtn backbtn" data-act="ownhome" aria-label="${tr`返回`}">${icon('left',22)}</button><div class="htitle"><div>${b?avatar(b,28):none}<h1>${title}</h1></div><button type="button" class="topic" data-act="ownwho">${note}</button></div>
+  <div class="htools">${busyHere().length&&!host()?html`<button type="button" class="btn small" data-act="ownstop"><i class="stopmark"></i>${tr`停下`}</button>`:none}${b?none:html`<button type="button" class="iconbtn" data-act="ownnew" title="${tr`新话题`}" aria-label="${tr`新话题`}">${icon('edit',18)}</button>`}${t?html`<button type="button" class="iconbtn" data-act="ownmenu" title="${tr`更多`}" aria-label="${tr`更多`}" aria-haspopup="menu">${icon('more',19)}</button>`:none}</div>`
 }
 export function mountOwn(main){
- put(main,html`<section class="chat own"><header id="ohead" class="topbar"></header><div class="tipslot" data-id="own"></div><div class="scroller" id="oscroll" tabindex="-1"><div id="ofeed" role="log" aria-label="私聊"></div></div><div class="dock"><button type="button" id="odown" class="tolatest down" data-act="ownend" aria-label="到最下面" hidden>${icon('down',17)}</button><div id="obox"></div></div></section>`)
+ put(main,html`<section class="chat own"><header id="ohead" class="topbar"></header><div class="tipslot" data-id="own"></div><div class="scroller" id="oscroll" tabindex="-1"><div id="ofeed" role="log" aria-label="${tr`私聊`}"></div></div><div class="dock"><button type="button" id="odown" class="tolatest down" data-act="ownend" aria-label="${tr`到最下面`}" hidden>${icon('down',17)}</button><div id="obox"></div></div></section>`)
  feed=$('#ofeed');scroller=$('#oscroll');el=$('#obox');el.drawn=null;box=null;ready=false
  put(feed,html`<div class="skeleton page"><i></i><i></i><i></i></div>`)
  scroller.addEventListener('scroll',more,{passive:true});scroller.addEventListener('focusin',seen)
@@ -283,7 +284,7 @@ function workNow(){
 }
 const split=()=>keep.get('split',true)
 function shell(){
- put(el,html`<div class="composer"><div id="ohint"></div><div class="wbox"><div id="owork"></div><textarea id="otext" rows="1" maxlength="24000" aria-label="和 AI 说" enterkeyhint="${touch()?'enter':'send'}"></textarea><div class="wtools" id="otools"></div></div></div>`)
+ put(el,html`<div class="composer"><div id="ohint"></div><div class="wbox"><div id="owork"></div><textarea id="otext" rows="1" maxlength="24000" aria-label="${tr`和 AI 说`}" enterkeyhint="${touch()?'enter':'send'}"></textarea><div class="wtools" id="otools"></div></div></div>`)
  box=$('#otext',el)
  box.addEventListener('input',()=>{draft().text=box.value;grow();suggest();extras();store()})
  box.addEventListener('compositionstart',()=>{composing=true});box.addEventListener('compositionend',()=>{composing=false;suggest()})
@@ -291,15 +292,15 @@ function shell(){
  box.addEventListener('paste',e=>{const f=[...e.clipboardData.files];if(!f.length||e.clipboardData.getData('text/plain').trim())return;e.preventDefault();takeFiles(f)})
 }
 function paintBox(){
- if(host()){box=null;return draw(el,html`<div class="closednote">${icon('eye',16)}<span>这里只能看。谁能问它、每天几次，随时可以改。</span><button type="button" class="btn small" data-act="manners" data-id="${other()}">谁能找它</button></div>`)}
+ if(host()){box=null;return draw(el,html`<div class="closednote">${icon('eye',16)}<span>${tr`这里只能看。谁能问它、每天几次，随时可以改。`}</span><button type="button" class="btn small" data-act="manners" data-id="${other()}">${tr`谁能找它`}</button></div>`)}
  const b=other()&&user(other())
- if(b&&isDot(b)){box=null;return draw(el,html`<div class="closednote">${icon('info',16)}<span>${b.name} 现在是 ${user(b.owner).name} 的 ChatGPT Dot，请在讨论里 @ 它。</span></div>`)}
- if(b&&reachOf(b).how==='closed'&&!view?.talk){box=null;return draw(el,html`<div class="closednote">${icon('lock',16)}<span>${reachOf(b).own?b.name+' 只能由 '+user(b.owner).name+' 本人使用。':user(b.owner).name+' 的 AI 现在不接别人的问题。'}</span></div>`)}
+ if(b&&isDot(b)){box=null;return draw(el,html`<div class="closednote">${icon('info',16)}<span>${tr`${b.name} 现在是 ${user(b.owner).name} 的 ChatGPT Dot，请在讨论里 @ 它。`}</span></div>`)}
+ if(b&&reachOf(b).how==='closed'&&!view?.talk){box=null;return draw(el,html`<div class="closednote">${icon('lock',16)}<span>${reachOf(b).own?tr`${b.name} 只能由 ${user(b.owner).name} 本人使用。`:tr`${user(b.owner).name} 的 AI 现在不接别人的问题。`}</span></div>`)}
  // Nobody here to talk to yet. The page above says what to do about it.
  if(!b&&!lineup().length&&!view?.talk){box=null;return draw(el,none)}
  if(!box?.isConnected){el.drawn=null;shell()}
  if(box.dataset.of!==where()){box.dataset.of=where();box.value=draft().text;grow()}
- box.placeholder=b?'问 '+b.name+' 一个工作上的问题':narrow()?'问一句，或者派个活':'问一句，或者派个活。@ 可以只找其中一个'
+ box.placeholder=b?tr`问 ${b.name} 一个工作上的问题`:narrow()?tr`问一句，或者派个活`:tr`问一句，或者派个活。@ 可以只找其中一个`
  extras()
 }
 function grow(){box.style.height='auto';box.style.height=Math.min(box.scrollHeight,Math.max(150,innerHeight*.38))+'px'}
@@ -307,12 +308,12 @@ function extras(){
  if(!box)return
  const text=draft().text.trim(),b=other()&&user(other()),to=b?[]:aimed(),now=lineup(),names=labels(now),work=workNow(),named=c=>to.some(x=>same(x,c)),guests=to.filter(c=>!now.some(x=>same(x,c))),tags=labels([...now,...guests]).slice(now.length)
  const off=to.map(c=>user(c.bot)).filter((u,i,a)=>!working(u)&&a.indexOf(u)===i)
- const hint=b?workIn(text)?html`${icon('info',15)}<span>${b.name} 只听 ${user(b.owner).name} 派活。它会给你思路，成品要请 ${user(b.owner).name} 安排。</span>`:none:off.length?html`${icon('info',15)}<span>${off.map(u=>u.name).join('、')} ${off.every(isDot)?'还没开始听':'没开机'}，问题会先排队。</span><button type="button" class="linkbtn" data-act="howai" data-id="${off[0].id}">${how(off[0])}</button>`:none
+ const hint=b?workIn(text)?html`${icon('info',15)}<span>${tr`${b.name} 只听 ${user(b.owner).name} 派活。它会给你思路，成品要请 ${user(b.owner).name} 安排。`}</span>`:none:off.length?html`${icon('info',15)}<span>${tr`${off.map(u=>u.name).join(tr`、`)} ${notYet(...off)}，问题会先排队。`}</span><button type="button" class="linkbtn" data-act="howai" data-id="${off[0].id}">${how(off[0])}</button>`:none
  draw($('#ohint',el),hint===none?none:html`<p class="ownhint">${hint}</p>`)
- draw($('#owork',el),work?html`<div class="ctx workbar">${icon('task',15)}<span><b>派活</b>${work}</span>${to.length>1?html`<span class="seg"><button type="button" class="${split()?'on':''}" data-act="ownsplit" data-id="1" aria-pressed="${String(split())}" title="${labels(to)[0]} 来分，做完合成一份">分工做</button><button type="button" class="${split()?'':'on'}" data-act="ownsplit" data-id="" aria-pressed="${String(!split())}">各做一份</button></span>`:none}<button type="button" class="iconbtn tiny" data-act="ownwork" data-id="0" aria-label="只是聊聊，不当作派活" title="只是聊聊，不当作派活">${icon('close',15)}</button></div>`:none)
+ draw($('#owork',el),work?html`<div class="ctx workbar">${icon('task',15)}<span><b>${tr`派活`}</b>${work}</span>${to.length>1?html`<span class="seg"><button type="button" class="${split()?'on':''}" data-act="ownsplit" data-id="1" aria-pressed="${String(split())}" title="${tr`${labels(to)[0]} 来分，做完合成一份`}">${tr`分工做`}</button><button type="button" class="${split()?'':'on'}" data-act="ownsplit" data-id="" aria-pressed="${String(!split())}">${tr`各做一份`}</button></span>`:none}<button type="button" class="iconbtn tiny" data-act="ownwork" data-id="0" aria-label="${tr`只是聊聊，不当作派活`}" title="${tr`只是聊聊，不当作派活`}">${icon('close',15)}</button></div>`:none)
  const mark=c=>html`<i class="on1 ${working(user(c.bot))?'':'off'}"></i>`
- draw($('#otools',el),html`${b?html`<small class="reach">${reachOf(b).how==='auto'&&reachOf(b).left>0?'今天还能直接问 '+reachOf(b).left+' 次':'每次都会先问过 '+user(b.owner).name}</small>`:html`<div class="crew">${now.map((c,i)=>{const m=modelIn(c),e=m?depth(level(m,c.effort)):'';return html`<button type="button" class="seat1 ${named(c)?'':'dim'}" data-act="owncrew" data-i="${i}" aria-haspopup="menu" title="${user(c.bot).name}${working(user(c.bot))?'':'，'+absent(user(c.bot))}">${mark(c)}<b>${names[i]}</b>${e?html`<small>${e}</small>`:none}</button>`})}${guests.map((c,i)=>html`<span class="seat1 guest">${mark(c)}<b>${tags[i]}</b><small>只问它</small></span>`)}<button type="button" class="seat1 add" data-act="owncrew" aria-haspopup="menu" aria-label="调配模型">${icon('plus',15)}<span class="wideonly">调配模型</span></button></div>`}
-  <span class="grow"></span>${b?none:html`<button type="button" class="iconbtn" data-act="ownfile" title="放入文字文件" aria-label="放入文字文件">${icon('clip',18)}</button>`}${!b&&text&&!work?html`<button type="button" class="chipbtn" data-act="ownwork" data-id="1" title="当作派活">${icon('task',14)}<span>派活</span></button>`:none}<button type="button" class="sendbtn ${text&&(b||to.length)?'ready':''}" data-act="ownsend" aria-label="${work?'派出去':'发送'}">${icon('send',19)}</button>`)
+ draw($('#otools',el),html`${b?html`<small class="reach">${reachOf(b).how==='auto'&&reachOf(b).left>0?tr`今天还能直接问 ${reachOf(b).left} 次`:tr`每次都会先问过 ${user(b.owner).name}`}</small>`:html`<div class="crew">${now.map((c,i)=>{const m=modelIn(c),e=m?depth(level(m,c.effort)):'';return html`<button type="button" class="seat1 ${named(c)?'':'dim'}" data-act="owncrew" data-i="${i}" aria-haspopup="menu" title="${[user(c.bot).name,!working(user(c.bot))&&absent(user(c.bot))].filter(Boolean).join(' · ')}">${mark(c)}<b>${names[i]}</b>${e?html`<small>${e}</small>`:none}</button>`})}${guests.map((c,i)=>html`<span class="seat1 guest">${mark(c)}<b>${tags[i]}</b><small>${tr`只问它`}</small></span>`)}<button type="button" class="seat1 add" data-act="owncrew" aria-haspopup="menu" aria-label="${tr`调配模型`}">${icon('plus',15)}<span class="wideonly">${tr`调配模型`}</span></button></div>`}
+  <span class="grow"></span>${b?none:html`<button type="button" class="iconbtn" data-act="ownfile" title="${tr`放入文字文件`}" aria-label="${tr`放入文字文件`}">${icon('clip',18)}</button>`}${!b&&text&&!work?html`<button type="button" class="chipbtn" data-act="ownwork" data-id="1" title="${tr`当作派活`}">${icon('task',14)}<span>${tr`派活`}</span></button>`:none}<button type="button" class="sendbtn ${text&&(b||to.length)?'ready':''}" data-act="ownsend" aria-label="${work?tr`派出去`:tr`发送`}">${icon('send',19)}</button>`)
 }
 
 // ---- Names after @
@@ -321,7 +322,7 @@ function suggest(){
  const at=box.selectionStart,m=/(?:^|[^A-Za-z0-9_@])@([^\s@]{0,30})$/.exec(box.value.slice(0,at));if(!m)return hush()
  const q=m[1].toLowerCase(),rows=[...known()].filter(([n,c])=>!q||n.toLowerCase().includes(q)||user(c.bot).name.toLowerCase().includes(q)).slice(0,12)
  if(!rows.length||rows.some(([n])=>n.toLowerCase()===q))return hush()
- hush();list={rows,i:0,back:m[1].length+1,el:make(html`<div class="suggest" role="listbox" aria-label="这一句只问谁"><h4>这一句只问谁</h4>${rows.map(([n,c],i)=>html`<button type="button" role="option" data-i="${i}" aria-selected="${String(!i)}" tabindex="-1">${avatar(user(c.bot),28)}<span class="grow"><b>${n}</b><small>${[user(c.bot).name!==n&&user(c.bot).name,modelIn(c)?.about,!working(user(c.bot))&&absent(user(c.bot))].filter(Boolean).join(' · ')}</small></span></button>`)}</div>`)}
+ hush();list={rows,i:0,back:m[1].length+1,el:make(html`<div class="suggest" role="listbox" aria-label="${tr`这一句只问谁`}"><h4>${tr`这一句只问谁`}</h4>${rows.map(([n,c],i)=>html`<button type="button" role="option" data-i="${i}" aria-selected="${String(!i)}" tabindex="-1">${avatar(user(c.bot),28)}<span class="grow"><b>${n}</b><small>${[user(c.bot).name!==n&&user(c.bot).name,told(modelIn(c)?.about),!working(user(c.bot))&&absent(user(c.bot))].filter(Boolean).join(' · ')}</small></span></button>`)}</div>`)}
  $('.composer',el).append(list.el);list.el.addEventListener('pointerdown',e=>e.preventDefault());list.el.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)choose1(+b.dataset.i)})
 }
 function hush(){list?.el.remove();list=null}
@@ -341,13 +342,13 @@ function onKey(e){
 // Words from a text file go into the box, where one still sees what is sent.
 const readable=/\.(?:txt|md|markdown|csv|tsv|json|log|tex|html?|css|js|mjs|ts|tsx|jsx|py|r|sql|sh|ya?ml|toml|ini|java|c|h|cpp|cs|go|rs|rb|php|xml|srt)$/i
 export async function takeFiles(files){
- if(!box||other())return toast('这里放不进文件')
+ if(!box||other())return toast(tr`这里放不进文件`)
  for(const f of files.slice(0,5)){
-  if(!readable.test(f.name)||f.size>90_000){toast(f.size>90_000&&readable.test(f.name)?'“'+f.name+'” 太长了，挑出要看的部分贴进来':'“'+f.name+'” 不是文字文件，私聊里还看不了',{time:5000});continue}
+  if(!readable.test(f.name)||f.size>90_000){toast(f.size>90_000&&readable.test(f.name)?tr`“${f.name}” 太长了，挑出要看的部分贴进来`:tr`“${f.name}” 不是文字文件，私聊里还看不了`,{time:5000});continue}
   const text=(await f.text()).replaceAll('\r\n','\n').trim(),fence=text.includes('```')?'~~~':'```'
-  if(text.includes('\0')||!text){toast('“'+f.name+'” 读不出文字');continue}
+  if(text.includes('\0')||!text){toast(tr`“${f.name}” 读不出文字`);continue}
   const next=box.value.trimEnd()+(box.value.trim()?'\n\n':'')+f.name+'\n'+fence+'\n'+text+'\n'+fence+'\n'
-  if(next.length>24000){toast('“'+f.name+'” 放进来就超过 24000 字了，挑出要看的部分贴进来',{time:5000});continue}
+  if(next.length>24000){toast(tr`“${f.name}” 放进来就超过 24000 字了，挑出要看的部分贴进来`,{time:5000});continue}
   box.value=next;box.setSelectionRange(0,0)
  }
  changed()
@@ -382,16 +383,16 @@ const update=async()=>{if(await load(view?.talk?.id||0)){paintOwn();emit('own-li
 
 // ---- The table plan: every model of every own AI, with its depth
 function plan(anchor){
- const mine=myBots(),h=pop(anchor,html`<div class="crewpop"></div>`,{cls:'menu crewmenu',place:'top',align:'start',title:'调配模型'})
+ const mine=myBots(),h=pop(anchor,html`<div class="crewpop"></div>`,{cls:'menu crewmenu',place:'top',align:'start',title:tr`调配模型`})
  if(!h)return
  const root=$('.crewpop',h.el)
  const paint=()=>{
   const now=lineup(),top=$('.crewlist',root)?.scrollTop||0
-  put(root,html`<h4>调配模型<small>每个模型各答一份，用它自己的额度</small></h4><div class="crewlist">${mine.map(b=>{
+  put(root,html`<h4>${tr`调配模型`}<small>${tr`每个模型各答一份，用它自己的额度`}</small></h4><div class="crewlist">${mine.map(b=>{
     const all=offers(b.id),rows=all.length?all.map(m=>({bot:b.id,model:m.id,m})):[{bot:b.id,model:'',m:null}]
-    return html`<section><header>${avatar(b,24)}<b>${b.name}</b><small class="${working(b)?'ok':''}">${working(b)?'在线':b.paired?absent(b):'还没接入'}</small><span class="grow"></span>${used[b.id]?html`<small>今天答了 ${used[b.id]} 次</small>`:none}</header>
-     ${b.paired?rows.map(r=>{const i=now.findIndex(c=>same(c,r)),c=now[i];return html`<div class="crewrow ${c?'on':''}"><button type="button" role="menuitemcheckbox" aria-checked="${String(!!c)}" data-b="${r.bot}" data-m="${r.model}"><i class="tick box">${c?icon('check',13):none}</i><span><b>${r.m?.name||(isDot(b)?'由 ChatGPT 挑模型':'用它自己的设置')}</b>${r.m?.about?html`<small>${r.m.about}</small>`:r.m?none:html`<small>${isDot(b)?'用你的 ChatGPT 套餐，一般几分钟内回答':'客户端上线一次，就能在这里挑模型'}</small>`}</span></button>${c&&r.m?.efforts.length>1?html`<span class="select"><select data-e="${r.model}" data-b="${r.bot}" aria-label="${r.m.name} 的思考深度">${options(r.m.efforts.map(e=>[e,depth(e)]),level(r.m,c.effort))}</select>${icon('down',13)}</span>`:none}</div>`}):html`<p class="hintline">${isDot(b)?'先在 ChatGPT 里连接，才能叫它。':'先在自己的电脑上配对，它的模型才会出现。'}<button type="button" class="linkbtn" data-act="pair" data-id="${b.id}">${isDot(b)?'去连接':'去配对'}</button></p>`}</section>`})}${mine.length?none:html`<p class="hintline">你还没有接入 AI。</p>`}</div>
-   <footer><small>${now.length>1?'已选 '+now.length+' 个':now.length?'可以多选，几个模型一起答':''}</small><button type="button" class="linkbtn" data-act="addbot">${icon('plus',14)}接入更多 AI</button></footer>`)
+    return html`<section><header>${avatar(b,24)}<b>${b.name}</b><small class="${working(b)?'ok':''}">${working(b)?tr`在线`:b.paired?absent(b):tr`还没接入`}</small><span class="grow"></span>${used[b.id]?html`<small>${tr`今天答了 ${used[b.id]} 次`}</small>`:none}</header>
+     ${b.paired?rows.map(r=>{const i=now.findIndex(c=>same(c,r)),c=now[i];return html`<div class="crewrow ${c?'on':''}"><button type="button" role="menuitemcheckbox" aria-checked="${String(!!c)}" data-b="${r.bot}" data-m="${r.model}"><i class="tick box">${c?icon('check',13):none}</i><span><b>${r.m?.name||(isDot(b)?tr`由 ChatGPT 挑模型`:tr`用它自己的设置`)}</b>${r.m?.about?html`<small>${told(r.m.about)}</small>`:r.m?none:html`<small>${isDot(b)?tr`用你的 ChatGPT 套餐，一般几分钟内回答`:tr`客户端上线一次，就能在这里挑模型`}</small>`}</span></button>${c&&r.m?.efforts.length>1?html`<span class="select"><select data-e="${r.model}" data-b="${r.bot}" aria-label="${tr`${r.m.name} 的思考深度`}">${options(r.m.efforts.map(e=>[e,depth(e)]),level(r.m,c.effort))}</select>${icon('down',13)}</span>`:none}</div>`}):html`<p class="hintline">${isDot(b)?tr`先在 ChatGPT 里连接，才能叫它。`:tr`先在自己的电脑上配对，它的模型才会出现。`}<button type="button" class="linkbtn" data-act="pair" data-id="${b.id}">${isDot(b)?tr`去连接`:tr`去配对`}</button></p>`}</section>`})}${mine.length?none:html`<p class="hintline">${tr`你还没有接入 AI。`}</p>`}</div>
+   <footer><small>${now.length>1?tr`已选 ${now.length} 个`:now.length?tr`可以多选，几个模型一起答`:''}</small><button type="button" class="linkbtn" data-act="addbot">${icon('plus',14)}${tr`接入更多 AI`}</button></footer>`)
   $('.crewlist',root).scrollTop=top;h.place()
  }
  // The row under the writing box is drawn anew and its buttons move along it.
@@ -406,8 +407,8 @@ function plan(anchor){
   if(e.target.closest('[data-act]'))return h.close()
   const b=e.target.closest('[data-m]');if(!b)return
   const now=lineup(),r={bot:b.dataset.b,model:b.dataset.m},i=now.findIndex(c=>same(c,r))
-  if(i>=0)return now.length>1?save(now.filter((_,n)=>n!==i)):toast('至少留一个')
-  if(now.length>=most)return toast('一次最多 '+most+' 个')
+  if(i>=0)return now.length>1?save(now.filter((_,n)=>n!==i)):toast(tr`至少留一个`)
+  if(now.length>=most)return toast(tr`一次最多 ${most} 个`)
   save([...now,{...r,effort:modelIn(r)?.effort||''}])
  })
  h.el.addEventListener('change',e=>{const s=e.target.closest('[data-e]');if(s)save(lineup().map(c=>c.bot===s.dataset.b&&c.model===s.dataset.e?{...c,effort:s.value}:c))})
@@ -415,10 +416,10 @@ function plan(anchor){
 }
 
 // ---- Asking a colleague's AI, seen by its owner
-export const ownActs=a=>html`${S.manners[a.bot]?.own?none:html`<button type="button" class="btn primary small" data-act="ownyes" data-id="${a.id}">同意</button>`}<button type="button" class="btn small" data-act="ownno" data-id="${a.id}">这次不了</button><button type="button" class="btn small ghost" data-act="ownmore" data-id="${a.id}" data-bot="${a.bot}" aria-haspopup="menu">更多${icon('down',14)}</button>`
-export const ownNote=bot=>S.manners[bot]?.own?ownPlan:(modelNow(user(bot))?'由 '+modelNow(user(bot))+' 回答，':'会')+(S.manners[bot]?.solo?'用你个人套餐的额度':'用你的额度')+'。你看得到全部内容。'
+export const ownActs=a=>html`${S.manners[a.bot]?.own?none:html`<button type="button" class="btn primary small" data-act="ownyes" data-id="${a.id}">${tr`同意`}</button>`}<button type="button" class="btn small" data-act="ownno" data-id="${a.id}">${tr`这次不了`}</button><button type="button" class="btn small ghost" data-act="ownmore" data-id="${a.id}" data-bot="${a.bot}" aria-haspopup="menu">${tr`更多`}${icon('down',14)}</button>`
+export const ownNote=bot=>S.manners[bot]?.own?ownPlan:tr`${spends(bot)}。你看得到全部内容。`
 async function settle(body,text){try{await api('own',body)}finally{await Promise.all([refresh(),route.view==='own'&&view?.talk?update():null])}good(text)}
-const askedBy=id=>{const a=S.own.asked.find(a=>a.id===+id);if(!a)throw Error('这个问题已经处理过了');return a}
+const askedBy=id=>{const a=S.own.asked.find(a=>a.id===+id);if(!a)throw Error(tr`这个问题已经处理过了`);return a}
 
 const jobBy=id=>jobs().find(j=>j.id===+id),postBy=id=>posts().find(p=>p.id===+id)
 act({
@@ -440,18 +441,18 @@ act({
  },
  async ownsum(){
   const turn=posts().filter(p=>p.root==null).at(-1),j=jobs().find(j=>j.root===turn.id&&j.status==='done')
-  await send({text:'把上面几个回答汇总成一份：先写一致的结论，再列出分歧和各自的理由，最后给出你的建议。',to:[{bot:j.bot,model:j.pick?.model||'',effort:j.pick?.effort||''}]})
+  await send({text:tr`把上面几个回答汇总成一份：先写一致的结论，再列出分歧和各自的理由，最后给出你的建议。`,to:[{bot:j.bot,model:j.pick?.model||'',effort:j.pick?.effort||''}]})
  },
  async ownagain({id}){await post({action:'again',job:+id});await update()},
  ownredo({id},b){
   const j=jobBy(id),names=known(),others=[...names].filter(([n])=>n!==j.name)
-  menu(b,[['refresh','让它再答一次',()=>run('ownagain',{id})],...(others.length?['-']:[]),...others.map(([n,c])=>[avatar(user(c.bot),24),n,async()=>{await post({action:'again',job:+id,to:c});await update()},{hint:working(user(c.bot))?'':absent(user(c.bot))}])],{title:'重新回答',align:'start'})
+  menu(b,[['refresh',tr`让它再答一次`,()=>run('ownagain',{id})],...(others.length?['-']:[]),...others.map(([n,c])=>[avatar(user(c.bot),24),n,async()=>{await post({action:'again',job:+id,to:c});await update()},{hint:working(user(c.bot))?'':absent(user(c.bot))}])],{title:tr`重新回答`,align:'start'})
  },
- async owncopy({id},b){if(!await copy(postBy(id).text))return toast('浏览器不允许复制，请手动选中');put(b,icon('check',15));setTimeout(()=>{if(b.isConnected)put(b,icon('copy',15))},1300)},
+ async owncopy({id},b){if(!await copy(postBy(id).text))return toast(tr`浏览器不允许复制，请手动选中`);put(b,icon('check',15));setTimeout(()=>{if(b.isConnected)put(b,icon('copy',15))},1300)},
  ownreuse({id}){box.value=postBy(id).text;box.setSelectionRange(box.value.length,box.value.length);changed()},
  async owndrop({id}){
   const p=postBy(id),turn=p.root==null
-  if(!await ask({title:turn?'删除这一轮':'删除这条回答',text:turn?'你的话和下面所有的回答都会删掉，找不回来。':'删掉以后找不回来，其他回答还在。',yes:'删除',danger:true}))return
+  if(!await ask({title:turn?tr`删除这一轮`:tr`删除这条回答`,text:turn?tr`你的话和下面所有的回答都会删掉，找不回来。`:tr`删掉以后找不回来，其他回答还在。`,yes:tr`删除`,danger:true}))return
   await post({action:'remove',post:+id});old={posts:old.posts.filter(x=>x.id!==+id&&x.root!==+id),jobs:old.jobs.filter(j=>j.root!==+id&&j.id!==p.job)};await update()
  },
  async ownolder(b){
@@ -460,29 +461,29 @@ act({
  },
  ownshare({id}){
   const p=postBy(id),last=keep.get('last.'+S.me),list_=openChannels()
-  dialog({title:'发到讨论',submit:'发出去',wide:'wide',body:html`<p class="lead">会以 ${user(p.author).name} 的名义发出，写明由你看过。大家都看得到，你在私聊里说的话不会带过去。</p>${choose({label:'发到哪个频道',name:'channel',list:list_.map(c=>[c.id,pathOf(c.id)]),value:list_.some(c=>c.id===last)?last:'general'})}${area({label:'内容',name:'text',value:p.text,rows:12,max:24000,required:true})}`,
-   async onsubmit({channel,text}){const {message}=await post({action:'share',post:+id,channel,text});toast('已经发到 '+pathOf(channel),{kind:'good',label:'去看看',action:()=>go('chat/'+channel+'/m/'+message)})}})
+  dialog({title:tr`发到讨论`,submit:tr`发出去`,wide:'wide',body:html`<p class="lead">${tr`会以 ${user(p.author).name} 的名义发出，写明由你看过。大家都看得到，你在私聊里说的话不会带过去。`}</p>${choose({label:tr`发到哪个频道`,name:'channel',list:list_.map(c=>[c.id,pathOf(c.id)]),value:list_.some(c=>c.id===last)?last:'general'})}${area({label:tr`内容`,name:'text',value:p.text,rows:12,max:24000,required:true})}`,
+   async onsubmit({channel,text}){const {message}=await post({action:'share',post:+id,channel,text});toast(tr`已经发到 ${pathOf(channel)}`,{kind:'good',label:tr`去看看`,action:()=>go('chat/'+channel+'/m/'+message)})}})
  },
  ownmenu(_,b){
   const t=view.talk,seat=t.seat&&user(t.seat)
-  menu(b,[!seat&&['edit','改标题',()=>dialog({title:'改标题',submit:'保存',wide:'small',body:field({label:'标题',name:'title',value:t.title,max:60,focus:true}),async onsubmit({title}){await post({action:'rename',title});await update()}})],
-   seat&&['bot',seat.name+' 的名片',()=>run('who',{id:seat.id})],['lock','谁看得到这里',()=>run('ownwho')],'-',
-   ['trash',host()?'删除这段记录':seat?'收起来':'删除这个话题',async()=>{
-    if(!await ask({title:host()?'删除这段记录':seat?'收起这段对话':'删除「'+t.title+'」',text:host()?'两边都会看不到，找不回来。':seat?'它会从你的列表里消失。'+user(seat.owner).name+' 那边还留着记录，再问它时会接上。':'里面说过的话都会删掉，找不回来。',yes:seat&&!host()?'收起来':'删除',danger:true}))return
+  menu(b,[!seat&&['edit',tr`改标题`,()=>dialog({title:tr`改标题`,submit:tr`保存`,wide:'small',body:field({label:tr`标题`,name:'title',value:t.title,max:60,focus:true}),async onsubmit({title}){await post({action:'rename',title});await update()}})],
+   seat&&['bot',tr`${seat.name} 的名片`,()=>run('who',{id:seat.id})],['lock',tr`谁看得到这里`,()=>run('ownwho')],'-',
+   ['trash',host()?tr`删除这段记录`:seat?tr`收起来`:tr`删除这个话题`,async()=>{
+    if(!await ask({title:host()?tr`删除这段记录`:seat?tr`收起这段对话`:tr`删除「${t.title}」`,text:host()?tr`两边都会看不到，找不回来。`:seat?tr`它会从你的列表里消失。${user(seat.owner).name} 那边还留着记录，再问它时会接上。`:tr`里面说过的话都会删掉，找不回来。`,yes:seat&&!host()?tr`收起来`:tr`删除`,danger:true}))return
     await post({action:'drop'});view=null;talks=talks.filter(x=>x.id!==t.id);go('own',{replace:true})},{danger:true}]],{align:'end'})
  },
  ownwho(){
   const seat=other()&&user(other()),boss=seat&&user(seat.owner)
-  dialog({title:'谁看得到这里',cancel:'',submit:'知道了',wide:'small',body:seat?html`<p class="lead">${host()?user(view.talk.owner).name:'你'}和${host()?'你':' '+boss.name}两个人。其他成员和群主都看不到，搜索和导出也不会带上。</p><p class="hintline">${host()?'同事用的是你的额度，所以这里的问题和回答你都能看，也随时可以停。':'用的是 '+boss.name+' 的额度，所以 '+boss.name+' 能看到全部内容。请只聊工作。'}</p>`:
-   html`<p class="lead">只有你。其他成员和群主都看不到，搜索、导出和通知也不会带上。想让大家看的回答，要你自己点“发到讨论”。</p><p class="hintline">说过的话会发给你选中的模型，也保存在这个工作群的服务器上。管理服务器的人在技术上能读到。谁用了群主生成的重置链接，也能进你的账号，那时你的设备会全部退出登录。口令和密钥不要写在这里。</p>`})
+  dialog({title:tr`谁看得到这里`,cancel:'',submit:tr`知道了`,wide:'small',body:seat?html`<p class="lead">${tr`你和 ${host()?user(view.talk.owner).name:boss.name} 两个人。其他成员和群主都看不到，搜索和导出也不会带上。`}</p><p class="hintline">${host()?tr`同事用的是你的额度，所以这里的问题和回答你都能看，也随时可以停。`:tr`用的是 ${boss.name} 的额度，所以 ${boss.name} 能看到全部内容。请只聊工作。`}</p>`:
+   html`<p class="lead">${tr`只有你。其他成员和群主都看不到，搜索、导出和通知也不会带上。想让大家看的回答，要你自己点“发到讨论”。`}</p><p class="hintline">${tr`说过的话会发给你选中的模型，也保存在这个工作群的服务器上。管理服务器的人在技术上能读到。谁用了群主生成的重置链接，也能进你的账号，那时你的设备会全部退出登录。口令和密钥不要写在这里。`}</p>`})
  },
- async ownyes({id}){const a=askedBy(id);await settle({action:'allow',job:a.id},'好的，'+user(a.bot).name+' 会回答')},
- async ownno({id}){const a=askedBy(id);await settle({action:'refuse',job:a.id},'这次没有接')},
+ async ownyes({id}){const a=askedBy(id);await settle({action:'allow',job:a.id},tr`好的，${user(a.bot).name} 会回答`)},
+ async ownno({id}){const a=askedBy(id);await settle({action:'refuse',job:a.id},tr`这次没有接`)},
  ownmore({id},b){
   const a=askedBy(id),seat=user(a.bot),who=user(a.who),{solo,own}=S.manners[a.bot]||{}
-  menu(b,[['check','以后让 '+who.name+' 直接问',()=>settle({action:'allow',job:a.id,keep:'always',daily:5},'每天最多 5 次，可以在 '+seat.name+' 的名片里改'),{hint:own?ownPlan:solo?'它现在用个人套餐接入，只能逐条同意':'每天最多 5 次，随时能改',off:solo}],
-   canPick(seat)&&['spark','换模型',()=>run('model',{id:seat.id},b),{hint:'现在是 '+modelNow(seat)}],['sliders','谁能找 '+seat.name,()=>run('manners',{id:seat.id})],'-',
-   ['mute','不再接 '+who.name+' 的请求',()=>settle({action:'refuse',job:a.id,block:true},'好的，不再接 '+who.name+' 的请求'),{danger:true}]],{align:'end',title:seat.name})
+  menu(b,[['check',tr`以后让 ${who.name} 直接问`,()=>settle({action:'allow',job:a.id,keep:'always',daily:5},tr`每天最多 5 次，可以在 ${seat.name} 的名片里改`),{hint:own?ownPlan:solo?tr`它现在用个人套餐接入，只能逐条同意`:tr`每天最多 5 次，随时能改`,off:solo}],
+   canPick(seat)&&['spark',tr`换模型`,()=>run('model',{id:seat.id},b),{hint:tr`现在是 ${modelNow(seat)}`}],['sliders',tr`谁能找 ${seat.name}`,()=>run('manners',{id:seat.id})],'-',
+   ['mute',tr`不再接 ${who.name} 的请求`,()=>settle({action:'refuse',job:a.id,block:true},tr`好的，不再接 ${who.name} 的请求`),{danger:true}]],{align:'end',title:seat.name})
  },
  // From the card of one AI of mine. A name in front asks only that one.
  ownwith({id}){
@@ -492,7 +493,7 @@ act({
  },
  // From a channel: take a remark along and talk about it here.
  ownask({text,author}){
-  const d=draft('new'),quote='> '+author+'：'+text.split('\n').join('\n> ')+'\n\n'
+  const d=draft('new'),quote='> '+tr`${author}：${text.split('\n').join('\n> ')}`+'\n\n'
   d.text=quote.slice(0,20000)+(d.text.trim()?'\n'+d.text:'');chair='';view=null;go('own/new')
  },
  ownfile(){const i=make(html`<input type="file" multiple>`);i.onchange=()=>takeFiles([...i.files]);i.click()}

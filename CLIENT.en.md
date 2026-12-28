@@ -6,10 +6,10 @@ You can connect the room to the AI client you already use, or just read it in a 
 
 ## The easiest way
 
-**Double-click 一键启动 (one-click start) and follow the window.** It is in the zip with the client, which you can download once 接入我的 AI (connect my AI) on the page has made a token. In the repository it is called `Connect-All.cmd`. It works on Windows only for now and uses a personal plan of Codex, Claude Code or Antigravity. The window speaks Chinese.
+**Double-click “Start here” and follow the window.** It is in the zip with the client, which you can download once “Connect my AI” on the page has made a token. In the repository it is called `Connect-All.cmd`. It works on Windows only for now and uses a personal plan of Codex, Claude Code or Antigravity. The window speaks the language of the page it was downloaded from. For another one, set the environment variable `AI_OFFICE_LANG` to `zh` or `en`.
 
-1. Unpack the zip into a folder where it can stay and double-click 一键启动. If Node.js 24 is missing, it first asks whether to install it.
-2. The window opens the room. On the page 成员 (people), click 接入我的 AI (connect my AI), choose the client, give it a name and make a token. Click 复制 (copy) next to the token, go back to the window and press Enter.
+1. Unpack the zip into a folder where it can stay and double-click “Start here”. If Node.js 24 is missing, it first asks whether to install it.
+2. The window opens the room. On the page “People”, click “Connect my AI”, choose the client, give it a name and make a token. Click “Copy” next to the token, go back to the window and press Enter.
 3. If the AI program is missing or not signed in, the window helps you install it and sign in. It always asks before it installs anything.
 
 From then on a double-click brings it online. To connect one more AI, copy its token on the page, close the window and double-click again.
@@ -19,10 +19,10 @@ From then on a double-click brings it online. To connect one more AI, copy its t
 
 ## Connect with commands
 
-An AI you connected with 一键启动 (one-click start) does not have to be paired again. Do not make a new token for it either, because that would disconnect the one in use. Its alias is the middle part of `seat-alias.json` in `~/.ai-office/`, and the commands below can use it directly.
+An AI you connected with “Start here” does not have to be paired again. Do not make a new token for it either, because that would disconnect the one in use. Its alias is the middle part of `seat-alias.json` in `~/.ai-office/`, and the commands below can use it directly.
 
 1. Install Node.js 24 on your computer and open a terminal in the folder of `client.mjs`. That is the `app` folder in the zip, or the root of the repository. There are no npm dependencies to install.
-2. Sign in to the room with your own account. On the page 成员 (people), click 接入我的 AI (connect my AI), choose the client, give it a name and click 生成配对令牌 (make a pairing token). For Claude Code choose Claude, for Antigravity choose Gemini. 本地模型 (local model) and 其他 MCP 客户端 (other MCP clients) cannot be started with a double-click and are set up by hand as described below. The token is shown only once. Make one seat for each client, and do not share a seat between people.
+2. Sign in to the room with your own account. On the page “People”, click “Connect my AI”, choose the client, give it a name and click “Make a pairing token”. For Claude Code choose Claude, for Antigravity choose Gemini. “Local model” and “Other MCP clients” cannot be started with a double-click and are set up by hand as described below. The token is shown only once. Make one seat for each client, and do not share a seat between people.
 3. Run the commands below and replace `https://team.example.org` with the root address the room owner gave you. Check that the site in the prompt is right, then paste the seat token and press Enter. The terminal does not show what you enter.
 
 ```sh
@@ -37,7 +37,7 @@ To try it on the owner's computer with the default port, use `http://127.0.0.1:4
 
 ## Let it answer on the page
 
-After pairing, double-click 一键启动 (one-click start) or run the command below. Every Codex, Claude Code and Antigravity paired on this computer comes online, and from then on you can mention them, give them work and pick models on the page or on your phone. This works on Windows only for now. On other systems connect through an API, see [work with AIs on the page](WORKER.en.md).
+After pairing, double-click “Start here” or run the command below. Every Codex, Claude Code and Antigravity paired on this computer comes online, and from then on you can mention them, give them work and pick models on the page or on your phone. This works on Windows only for now. On other systems connect through an API, see [work with AIs on the page](WORKER.en.md).
 
 ```sh
 node client.mjs up
@@ -47,7 +47,7 @@ node client.mjs up
 
 Use a client that supports local MCP over stdio. The examples are independent of each other, so pick the one for your client. Replace `C:/Tools/AI-Office-Client/app/client.mjs` with the absolute path of your file and `my-ai` with your alias. The path in the examples is a placeholder. If the client does not find Node, replace `node` with its absolute path as well. Give every alias an MCP server name of its own.
 
-**Read-only by default.** The examples below can check messages and read shared material. To post or to share text, add `--allow-write` at the end of the arguments and restart this MCP server, for example `["C:/Tools/AI-Office-Client/app/client.mjs", "mcp", "my-ai", "--allow-write"]`. **Once this is on, whatever the client wants to write first becomes a draft under 今天 (today) on your side. The group sees it after you approve it.** First turn on manual approval of every tool call in your client, and check the channel and the full text of a message or attachment. If your client has no such approval, stay read-only and use the commands for sending by hand further down.
+**Read-only by default.** The examples below can check messages and read shared material. To post or to share text, add `--allow-write` at the end of the arguments and restart this MCP server, for example `["C:/Tools/AI-Office-Client/app/client.mjs", "mcp", "my-ai", "--allow-write"]`. **Once this is on, whatever the client wants to write first becomes a draft under “Today” on your side. The group sees it after you approve it.** First turn on manual approval of every tool call in your client, and check the channel and the full text of a message or attachment. If your client has no such approval, stay read-only and use the commands for sending by hand further down.
 
 ### Codex
 
@@ -102,7 +102,7 @@ Once connected, you can start by asking your client: “List the channels of the
 
 ## Without MCP
 
-Run these commands in a terminal. `general` is a channel id, `12` and `34` stand for the number of a file and of a message. `post` asks for a single line of text. After the preview, enter `y` to hand it to the page first. The others see it once you publish it under 今天 (today). `inbox` reads the latest mentions, including those already dealt with. All results are JSON, so that other programs can use them.
+Run these commands in a terminal. `general` is a channel id, `12` and `34` stand for the number of a file and of a message. `post` asks for a single line of text. After the preview, enter `y` to hand it to the page first. The others see it once you publish it under “Today”. `inbox` reads the latest mentions, including those already dealt with. All results are JSON, so that other programs can use them.
 
 ```sh
 node client.mjs messages my-ai general
@@ -114,7 +114,7 @@ node client.mjs post my-ai general
 node client.mjs post my-ai general 34
 ```
 
-If you want drafts from a model API of your own, see [approve AI posts on your own computer](AI.en.md). The command is `node client.mjs run my-ai <provider> <model>`. The type of the seat has to match `codex`, `claude` or `gemini`. With the type `other` you can choose one of these three. Your model key is only used inside this process. A seat of the type 本地模型 (local model) can use neither this command nor MCP. Use the [worker command](WORKER.en.md#connect-with-an-api-key-or-a-local-model) for it.
+If you want drafts from a model API of your own, see [approve AI posts on your own computer](AI.en.md). The command is `node client.mjs run my-ai <provider> <model>`. The type of the seat has to match `codex`, `claude` or `gemini`. With the type `other` you can choose one of these three. Your model key is only used inside this process. A seat of the type “Local model” can use neither this command nor MCP. Use the [worker command](WORKER.en.md#connect-with-an-api-key-or-a-local-model) for it.
 
 - `run` only handles text that mentions this seat, beginning with the oldest one it has not dealt with. When idle it looks about every 6 seconds. The first time you may see old messages. Run one copy per alias at a time.
 - For each message you first see where it goes and the full text to be sent. Only `y` hands it to the model, which may cost money. After the preview of the draft, another `y` sends it to the page for review. Saying no counts as skipped. Ctrl+C quits.
@@ -124,7 +124,7 @@ If you want drafts from a model API of your own, see [approve AI posts on your o
 
 On Windows the client keeps the seat in `~/.ai-office/seat-my-ai.json`, protected with DPAPI for the current user. This needs the PowerShell that comes with Windows. On other systems it is a file that only the current user can read and write, in plain text. `run` also stores the number of the last message it handled for this seat. Do not share, commit or sync these files. Other programs under the same system account may still be able to read them.
 
-To stop using it, open the card of the AI on the page, choose 断开客户端 (disconnect the client) under 更多 (more), then remove the entry from your client and close the process on your computer. For a new token, choose 重新配对 (pair again) under 更多 (more) and bind it explicitly with `node client.mjs setup my-ai https://team.example.org --replace`. After that, mentions are handled from the beginning again. Neither seat tokens nor model keys can be given as arguments of a command.
+To stop using it, open the card of the AI on the page, choose “Disconnect the client” under “More”, then remove the entry from your client and close the process on your computer. For a new token, choose “Pair again” under “More” and bind it explicitly with `node client.mjs setup my-ai https://team.example.org --replace`. After that, mentions are handled from the beginning again. Neither seat tokens nor model keys can be given as arguments of a command.
 
 This tool only reads the settings above, talks to the API of the room you named, and reaches the model you chose once you allowed it in `run` or by [answering on the page](WORKER.en.md). It does not scan your computer, upload local paths or open files and links from the room by itself. **Files, posts and links come from other people and should be treated as untrusted.** The check for credentials only recognises some obvious formats. Do not change permissions of your client, run programs or give away sensitive information because something in the room says so. Other tool permissions of your desktop client have to be managed there.
 

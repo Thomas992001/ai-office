@@ -1,5 +1,5 @@
 // Dialogs, menus, toasts and the one click handler of the page.
-import {$,$$,html,none,put,make,clamp,narrow} from './util.js'
+import {$,$$,html,tr,none,put,make,clamp,narrow} from './util.js'
 import {icon} from './icons.js'
 import {mascot} from './art.js'
 
@@ -36,15 +36,15 @@ export const good=t=>toast(t,{kind:'good'})
 export function fault(err){
  const open=$$('dialog[open]').at(-1),note=open&&$('.formerr',open)
  if(note&&open.contains(document.activeElement)){note.textContent=err.message;note.hidden=false;note.scrollIntoView({block:'nearest'});return}
- toast(err.message||'出了点问题，请重试',{kind:'bad',time:4600})
+ toast(err.message||tr`出了点问题，请重试`,{kind:'bad',time:4600})
 }
 
 // `submit` turns the dialog into a form. The handler may return false to stay open.
 // `stay` keeps a window with something shown only once from closing by accident,
 // also when the page beneath it changes its width.
-export function dialog({title,body=none,submit,danger=false,cancel='取消',onsubmit,wide='',foot=none,onclose,stay=false}){
+export function dialog({title,body=none,submit,danger=false,cancel=tr`取消`,onsubmit,wide='',foot=none,onclose,stay=false}){
  const el=make(html`<dialog class="dlg ${wide} ${stay?'keep':''}" aria-label="${title}"><form method="dialog" novalidate>
-  <header><h2>${title}</h2><button type="button" class="iconbtn" data-close aria-label="关闭">${icon('close',20)}</button></header>
+  <header><h2>${title}</h2><button type="button" class="iconbtn" data-close aria-label="${tr`关闭`}">${icon('close',20)}</button></header>
   <div class="dlgbody"><p class="formerr" role="alert" hidden></p>${body}</div>
   ${submit||foot!==none?html`<footer>${foot}<span class="grow"></span>${submit?html`${cancel?html`<button type="button" class="btn" data-close>${cancel}</button>`:none}<button type="submit" class="btn ${danger?'danger solid':'primary'}">${submit}</button>`:none}</footer>`:none}
  </form></dialog>`)
@@ -74,7 +74,7 @@ export function dialog({title,body=none,submit,danger=false,cancel='取消',onsu
 }
 // Clicking beside a half-filled form should not throw the words away.
 const dirty=form=>[...form.elements].some(i=>/^(?:INPUT|TEXTAREA)$/.test(i.tagName)&&!['checkbox','radio','hidden'].includes(i.type)&&!i.readOnly&&i.value!==i.defaultValue)
-export const ask=({title,text,yes='确认',danger=false,body=none})=>new Promise(done=>{
+export const ask=({title,text,yes=tr`确认`,danger=false,body=none})=>new Promise(done=>{
  let ok=false
  dialog({title,body:html`${text?html`<p class="lead">${text}</p>`:none}${body}`,submit:yes,danger,wide:'small',onsubmit:()=>{ok=true},onclose:()=>done(ok)})
 })
@@ -85,16 +85,16 @@ export const area=({label,name,value='',hint,placeholder='',max,rows=4,required=
 ${value}</textarea>${hint?html`<small>${hint}</small>`:none}</label>`
 export const options=(list,value)=>list.map(([v,t])=>html`<option value="${v}" ${flag('selected',String(v)===String(value??''))}>${t}</option>`)
 export const choose=({label,name,list,value,hint})=>html`<label class="field"><span>${label}</span><span class="select"><select name="${name}">${options(list,value)}</select>${icon('down',15)}</span>${hint?html`<small>${hint}</small>`:none}</label>`
-export const secretField=({hint,...o})=>html`<div class="field"><div class="secret">${field({...o,type:'password',note:hint&&o.name+'-note'})}<button type="button" class="iconbtn" data-act="reveal" aria-label="显示口令">${icon('eye',18)}</button></div>${hint?html`<small id="${o.name}-note">${hint}</small>`:none}</div>`
+export const secretField=({hint,...o})=>html`<div class="field"><div class="secret">${field({...o,type:'password',note:hint&&o.name+'-note'})}<button type="button" class="iconbtn" data-act="reveal" aria-label="${tr`显示口令`}">${icon('eye',18)}</button></div>${hint?html`<small id="${o.name}-note">${hint}</small>`:none}</div>`
 // After a break-in, what was connected from the account has to go as well.
-export const apart=html`<div class="checks apart"><label><input type="checkbox" name="apart"><span>顺便断开我的 AI 和 Dot<small>怀疑别人进过这个账号时才勾，之后要重新连接</small></span></label></div>`
+export const apart=html`<div class="checks apart"><label><input type="checkbox" name="apart"><span>${tr`顺便断开我的 AI 和 Dot`}<small>${tr`怀疑别人进过这个账号时才勾，之后要重新连接`}</small></span></label></div>`
 export const flag=(name,on)=>on?html` ${name}`:none
 export const attr=(name,v)=>v==null||v===''?none:html`${name}="${v}"`
 export const toggle=({act:a,on,label,hint,data=''})=>html`<button type="button" role="switch" aria-checked="${String(!!on)}" class="switchrow" data-act="${a}" data-id="${data}"><span>${label}${hint?html`<small>${hint}</small>`:none}</span><i class="switch"></i></button>`
 // The cat keeps the page company where there is nothing to list yet.
 const pets={box:132,look:112,mail:112,nap:168,sit:104,head:92}
 export const empty=(k,title,text='',more=none)=>html`<div class="empty">${pets[k]?mascot(k,pets[k],k==='nap'?'asleep':''):html`<span class="emptyicon">${icon(k,26)}</span>`}<strong>${title}</strong>${text?html`<p>${text}</p>`:none}${more}</div>`
-act({reveal(_,el){const i=$('input',el.parentElement),show=i.type==='password';i.type=show?'text':'password';put(el,icon(show?'hide':'eye',18));el.setAttribute('aria-label',show?'隐藏口令':'显示口令')}})
+act({reveal(_,el){const i=$('input',el.parentElement),show=i.type==='password';i.type=show?'text':'password';put(el,icon(show?'hide':'eye',18));el.setAttribute('aria-label',show?tr`隐藏口令`:tr`显示口令`)}})
 
 let open=null
 export const closePop=()=>{open?.close()}

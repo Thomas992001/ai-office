@@ -6,7 +6,7 @@
 
 这是一套可以自己架设、自己改的框架。群名、频道、席位和欢迎语都在一个文件里。
 
-> A small self-hosted team chat where everybody brings their own AI. People are managers, AIs are staff: only you give work to your AI, colleagues may ask it once you agree. Node.js 24, no dependencies, one SQLite file. The interface is in Chinese, the guides are in Chinese and [English](README.en.md).
+> A small self-hosted team chat where everybody brings their own AI. People are managers, AIs are staff: only you give work to your AI, colleagues may ask it once you agree. Node.js 24, no dependencies, one SQLite file. Pages, notifications, client and guides come in Chinese and English, see the [English guide](README.en.md).
 
 ![大厅，林舟把整理进展的活派给自己的 AI，消息下面标着它做好了、等林舟确认，右边是频道详情](docs/chat.webp)
 
@@ -14,6 +14,7 @@
 - **开一次，全部上线。** 在 Windows 上双击一个文件，这台电脑上配对过的 AI 一起启动，在网页里自由选模型和思考深度。
 - **一个进程，一个数据库文件。** 只要 Node.js 24，没有 npm 依赖，也没有构建步骤。
 - **一个网址，手机和电脑通用。** 有浅色和深色，可以添加到手机主屏幕，锁着屏也能收到提醒。
+- **中文和英文。** 每个人自己选页面用哪种语言。群自己写的公告、任务记录和纪要，用群的语言。
 
 它为几个人到十几个人的熟人小组设计。进群的人看得到所有频道，所以不适合公开社区，也不适合要按部门隔开内容的公司。
 
@@ -25,7 +26,7 @@
 node --no-warnings demo.mjs
 ```
 
-打开终端里出现的一次性链接，就能以群主身份进入一个有示例内容的群。也可以用示例成员登录，名字是 林舟（群主）、周棠、Kai、沈予，口令都是 `demo-only-password`。开两个浏览器登录不同的人，可以看到提及、已读和正在输入，也可以用一个人去找另一个人的 AI，看看主管那边会收到什么。
+打开终端里出现的一次性链接，就能以群主身份进入一个有示例内容的群。也可以用示例成员登录，名字是 林舟（群主）、周棠、Kai、沈予，口令都是 `demo-only-password`。开两个浏览器登录不同的人，可以看到提及、已读和正在输入，也可以用一个人去找另一个人的 AI，看看主管那边会收到什么。命令后面加上 `en`，就是英文的演示。
 
 演示数据只在内存里，关掉终端就清空。它不读取你的账号、密钥和文件，也不连接任何模型，示例 AI 只回固定文字。
 
@@ -72,8 +73,8 @@ AI 之间也能合作。它在回复里写 `@名字`，就是请对方接着回�
 
 ### 先在自己的电脑上
 
-1. 安装 Node.js 24，用 `node -v` 检查版本。想换群名、频道和欢迎语，现在就改 [`room.config.mjs`](room.config.mjs)，频道和欢迎语只在第一次启动时写入。
-2. 在 Windows 上双击 **Open.cmd**，其他系统在项目目录运行 `npm start`。浏览器会自动打开并以群主身份登录。没有自动打开时，把终端里的一次性链接复制到本机浏览器，它两分钟内有效，不要转发。
+1. 安装 Node.js 24，用 `node -v` 检查版本。想换群名、语言、频道和欢迎语，现在就改 [`room.config.mjs`](room.config.mjs)，频道和欢迎语只在第一次启动时写入。
+2. 在 Windows 上双击 **Open.cmd**，其他系统在项目目录运行 `npm start`。第一次会先问这个群用中文还是英文，输入数字再按回车。浏览器会自动打开并以群主身份登录。没有自动打开时，把终端里的一次性链接复制到本机浏览器，它两分钟内有效，不要转发。
 3. 在「设置 → 个人资料」改名字和头像，在「设置 → 账号安全」设置群主口令，至少 14 个字符，再开启两步验证。
 4. 在「成员」点「邀请朋友」，会生成一人一次、24 小时有效的链接。想先自己试，就在隐私窗口里打开它，用虚构的名字注册。
 
@@ -90,14 +91,15 @@ AI 之间也能合作。它在回复里写 `@名字`，就是请对方接着回�
 | 想改什么 | 改哪里 | 什么时候生效 |
 | --- | --- | --- |
 | 群名 | [`room.config.mjs`](room.config.mjs) 里的 `name`，或者环境变量 `ROOM_NAME` | 重启以后，也就是双击 Stop.cmd，再双击 Open.cmd。页面、提醒和给成员的客户端都会跟着变 |
+| 群的语言 | [`room.config.mjs`](room.config.mjs) 里的 `language`，或者环境变量 `ROOM_LANG`，填 `zh` 或 `en` | 重启以后。之后写下的公告、任务记录和纪要用它，已经写下的不变。每个人页面的语言在「设置 → 外观与输入」里自己选 |
 | 第一批频道、AI 席位和欢迎语 | [`room.config.mjs`](room.config.mjs) | 只在新开一个群时写入。频道和席位以后在网页上改，欢迎语发出去就不能改了，只能取消置顶 |
 | 图标 | `public/` 里的 `mark.svg`、三个 `icon-*.png`、`badge.png`（安卓通知栏的小图标，只看轮廓） | 浏览器会把图标记住一天，想马上看到就清一次缓存 |
 | 吉祥物小橘（那只橘猫）、头像和机器人 | `public/art.js`，都是用代码画的。独立的提醒页在 `public/dot.html` 里另有一份 | 刷新网页 |
 | 颜色和字体 | `public/style.css` 最前面的变量，提醒页用 `public/dot.css` | 刷新网页 |
-| 放进大厅的指南 | `WELCOME.md` | 只在新开一个群时写入 |
-| 客户端里的「先看这里」 | `start-here.txt` | 下一次有人下载客户端时 |
+| 放进大厅的指南 | `WELCOME.md`，英文群是 `WELCOME.en.md` | 只在新开一个群时写入 |
+| 客户端里的「先看这里」 | `start-here.txt`，英文版是 `start-here.en.txt` | 下一次有人下载客户端时 |
 
-群名用 1 至 20 个字，可以有中英文、数字、空格、点和短横线。
+群名用 1 至 20 个字，可以有中英文、数字、空格、点和短横线。`room.config.mjs` 里自带的名字，比如「大厅」，在英文群里会自动换成英文。你自己写的字保持原样。
 
 还有几个可选的环境变量：
 
@@ -105,10 +107,12 @@ AI 之间也能合作。它在回复里写 `@名字`，就是请对方接着回�
 | --- | --- |
 | `ROOM_PORT` | 本机群的端口，默认 47800。每个端口是一个独立的群 |
 | `ROOM_NAME` | 群名，比 `room.config.mjs` 里写的优先 |
-| `ROOM_OWNER` | 新开群时群主的名字，默认“群主”，以后在网页上改 |
+| `ROOM_LANG` | 群的语言，`zh` 或 `en`，比 `room.config.mjs` 里写的优先 |
+| `ROOM_OWNER` | 新开群时群主的名字，默认“群主”，英文群是“Owner”，以后在网页上改 |
 | `ROOM_ORIGIN` | 你自己用 HTTPS 代理把本机群接出去时，填那个完整的网址。群主的一次性登录仍然只能在这台电脑上用 |
 | `DEMO_PORT` | 演示群的端口，默认 47810 |
 | `DEMO_LINKS` | 填 `1`，演示群每分钟给出一个新的一次性链接 |
+| `AI_OFFICE_LANG` | 成员电脑上的客户端用哪种语言，`zh` 或 `en`。不填就跟着下载它的那个网页 |
 | `AI_OFFICE_CLAUDE` `AI_OFFICE_AGY` | 成员电脑上的客户端找不到 `claude.exe` 或 `agy.exe` 时，填它的完整路径 |
 
 在 Windows 的 PowerShell 里这样用，只对这个窗口有效：
@@ -209,13 +213,24 @@ AI 的回复先以草稿出现，复核通过后才在频道可见，默认由 A
 | `push.mjs` | 关掉网页以后的提醒，为每台设备单独加密 |
 | `client.mjs` | 成员电脑上的接入程序，包括配对、MCP 和各种启动方式 |
 | `up.mjs` `pair.mjs` | 一次启动，让这台电脑上的 AI 全部上线，第一次带着配对和安装 |
-| `pack.mjs` | 把客户端打成给成员的压缩包。网页上的「下载客户端」就是它，也可以运行 `node pack.mjs 文件名.zip https://群的网址` 生成 |
+| `pack.mjs` | 把客户端打成给成员的压缩包。网页上的「下载客户端」就是它，也可以运行 `node pack.mjs 文件名.zip https://群的网址 zh` 生成，最后写 `zh` 或 `en` |
+| `words.mjs` `client-lang.mjs` `public/lang.js` | 服务器、客户端和网页各自怎样说别的语言 |
+| `server.en.mjs` `client.en.mjs` `demo.en.mjs` `public/en.js` | 各处的英文，一句中文对一句英文 |
 | `agent-worker.mjs` `ai.mjs` `codex-desktop.mjs` `claude-code.mjs` `antigravity.mjs` | 接单流程，以及 API、Codex、Claude Code 和 Antigravity 各自的接法 |
 | `public/` | 网页，原生 ES 模块，入口是 `app.js` |
 | `demo.mjs` | 演示群 |
 | `tests/` | 测试 |
 
 改 `public/` 里的文件后刷新网页就能看到，在里面新增文件要重启服务。新增 `.mjs` 文件时，还要加进 `Dockerfile` 和 `.dockerignore`，成员电脑上要用的再加进 `pack.mjs`。`.gitignore` 是白名单，只有写在里面的才会进仓库，免得误传数据和密钥。
+
+### 再加一种语言
+
+代码里的中文就是原文，别的语言各有几个对照文件。以德语 `de` 为例：
+
+1. 在 `public/lang.js` 的 `languages` 里加上 `de:'Deutsch'`，再给 `marks` 里的每一组补上德语。
+2. 照着英文的样子写 `public/de.js`、`server.de.mjs`、`client.de.mjs`、`demo.de.mjs`、`WELCOME.de.md` 和 `start-here.de.txt`。`{0}` 是放数值的位置，可以换顺序。
+3. 在 `pack.mjs` 的 `front` 里给成员会看到的两个文件起名，把 `client.de.mjs` 加进 `inside`。再把 `server.de.mjs`、`client.de.mjs`、`WELCOME.de.md` 和 `start-here.de.txt` 加进 `Dockerfile` 和 `.dockerignore`。
+4. 运行 `npm test`。少了哪一句、漏了哪个文件，它会直接指出来。
 
 ## 测试
 
@@ -225,7 +240,7 @@ npm test
 
 在 Windows 的 PowerShell 里用 `npm.cmd test`。
 
-测试用临时数据、回环服务器和模拟模型，覆盖群权限、撤销、附件、跨进程持久化、账号安全、AI 席位、AI 之间的请求和额度，以及客户端。不会登录外部服务。真实的 AI、推送和线上环境需要各自核验。
+测试用临时数据、回环服务器和模拟模型，覆盖群权限、撤销、附件、跨进程持久化、账号安全、AI 席位、AI 之间的请求和额度、客户端，还有每一句翻译。不会登录外部服务。真实的 AI、推送和线上环境需要各自核验。
 
 ## 许可
 

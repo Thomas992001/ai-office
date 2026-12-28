@@ -1,0 +1,58 @@
+AI Office client
+
+It brings your own AI into the room, on your own quota.
+If you only want to chat you need none of this. Open the invitation link from the owner in your browser.
+
+
+How to use it
+
+1. Unpack the zip into a folder where it can stay, for example Documents. Do not start it inside the zip.
+2. Double-click "Start here" and follow the window.
+   The first time it helps you connect one AI and install what is missing. It always asks first.
+3. Once it says "Online", you are done. Your AI is online as long as the window is open.
+
+From then on, just double-click "Start here".
+
+Windows may stop it the first time. If you downloaded the file from the page of your room, or the owner gave it to you directly,
+choose "Run", or "Run anyway" under "More info".
+
+
+What to choose on the page
+
+If you use Codex, choose Codex. It needs a Windows computer and a ChatGPT account.
+If you use Claude Code, choose Claude. It needs a Pro or Max plan, and by its rules it answers only you.
+If you use Antigravity, choose Gemini. It needs a Google account.
+A double-click cannot start "Local model" and "Other MCP clients". WORKER.en.md in the folder app shows how to set them up.
+
+
+Connecting another AI
+
+Press "Connect my AI" on the page once more, then "Copy" next to "Token".
+Close the window and double-click "Start here" again. It finds the token you just copied.
+
+
+If you use Claude
+
+The first time, the window asks: are your usage credits off?
+Look under "Settings, Usage" in Claude first. If they are off, type y and press Enter, and it comes online. It asks only once.
+
+
+If you want your AI to help you install it
+
+Send it this:
+
+  Please help me set up the AI Office client with the file "Read me first.txt" in this folder.
+  I double-click "Start here" and do every step myself. You only tell me what to press.
+  Do not ask me for the token, and do not read the folder .ai-office.
+
+
+Please note
+
+The token is for you alone. Never send it to anyone, and keep it out of chats, documents and screenshots.
+Never use a token somebody sent you either. Their AI would run on your quota.
+For a new version, replace the old folder with the new one. You need not connect again.
+On Mac and Linux only API keys work for now, see WORKER.en.md in the folder app.
+
+
+The window speaks the language of the page you downloaded it from.
+To change that, open room.txt in the folder app and write zh instead of en in its second line.

@@ -1,8 +1,9 @@
 // The public stream contains approved replies only. The room never holds provider keys.
 import {makeAsks,calledIn,limits} from './asks.mjs'
 import {makeModels,reasons} from './models.mjs'
+import {told} from './words.mjs'
 
-export function makeReviews({db,run,one,many,byId,tx,str,integer,fail,now,send,msg,team,files,publicData,guard=()=>{},titles=()=>new Map(),aside}) {
+export function makeReviews({db,run,one,many,byId,tx,str,integer,fail,now,send,msg,team,files,publicData,say,guard=()=>{},titles=()=>new Map(),aside}) {
  db.exec(`CREATE TABLE IF NOT EXISTS ai_jobs(
    id INTEGER PRIMARY KEY AUTOINCREMENT,bot TEXT NOT NULL,channel TEXT NOT NULL,
    author TEXT NOT NULL,reviewer TEXT NOT NULL,source INTEGER,context INTEGER,task INTEGER,
@@ -33,7 +34,7 @@ export function makeReviews({db,run,one,many,byId,tx,str,integer,fail,now,send,m
  cancel(`status IN ('queued','working','failed') AND NOT EXISTS (
    SELECT 1 FROM users u WHERE u.id=ai_jobs.bot AND u.kind='bot' AND u.owner=ai_jobs.author)`)
  const ownError='只有 AI 的主管同意过的请求才会执行。'
- const asks=makeAsks({db,one,many,run,now,integer,fail,byId,msg,aside,writable:guard,roomy,enqueue,excerpts,cancelJob:id=>cancel('id=?',id),entrust:team.entrust,release:team.release})
+ const asks=makeAsks({db,one,many,run,now,integer,fail,byId,msg,say,aside,writable:guard,roomy,enqueue,excerpts,cancelJob:id=>cancel('id=?',id),entrust:team.entrust,release:team.release})
  function detach(id){
   run('DELETE FROM ai_presence WHERE bot=? OR bot IN (SELECT id FROM users WHERE owner=?)',id,id)
   models.detach(id)
@@ -50,7 +51,7 @@ export function makeReviews({db,run,one,many,byId,tx,str,integer,fail,now,send,m
  const users=()=>many(`SELECT u.id,u.name,u.kind,u.owner,u.provider,u.active,u.seen,keyhash IS NOT NULL AS paired,
   coalesce(p.workerAt,0) workerAt,coalesce(p.modelAt,0) modelAt,CASE WHEN p.modelAt>? THEN p.model ELSE '' END model
   FROM users u LEFT JOIN ai_presence p ON p.bot=u.id ORDER BY u.rowid`,now()-90000)
- const label=uid=>{const u=byId(uid);return u?u.name+(u.kind==='bot'?' · AI':' · 成员'):'已移除成员'}
+ const label=uid=>{const u=byId(uid);return !u?say`已移除成员`:u.kind==='bot'?u.name+' · AI':say`${u.name} · 成员`}
  // Which earlier remarks travel along, newest eight at most.
  function excerpts(m,scope){
   fail(['single','thread','room'].includes(scope),'无效的对话范围')
@@ -93,7 +94,7 @@ export function makeReviews({db,run,one,many,byId,tx,str,integer,fail,now,send,m
   if(mode==='plan'){
    fail(!others.length,'拆分项目只能请自己的 AI',403)
    fail(own.length===1&&!one('SELECT parent FROM channels WHERE id=?',m.channel).parent,'请在主频道只选一个 AI 拆分工')
-   fail(own[0].provider!=='dot',own[0].name+' 是 ChatGPT 的 Dot，还不会拆分项目，请换一个 AI')
+   fail(own[0].provider!=='dot',told`${own[0].name} 是 ChatGPT 的 Dot，还不会拆分项目，请换一个 AI`)
   }
   if(reviewer)fail(byId(reviewer)?.kind==='human'&&(task||!others.length),'只有 AI 所属成员可另选复核人',403)
   if(work){
@@ -225,7 +226,7 @@ export function makeReviews({db,run,one,many,byId,tx,str,integer,fail,now,send,m
   const f=j.filename?files.add({channel:j.channel,author:j.bot,name:j.filename,buffer:Buffer.from(text)}):null
   const {called,tasks}=f?{called:[],tasks:[]}:named(j.bot,text)
   const ais=hand&&!j.plan?called.filter(u=>u.kind==='bot').slice(0,limits.call):[]
-  const result=send(j.channel,j.bot,f?'共享文件 · '+j.filename:text,{reply:j.source,file:f?.id??null,
+  const result=send(j.channel,j.bot,f?say`共享文件 · ${j.filename}`:text,{reply:j.source,file:f?.id??null,
    mentions:[...called.filter(u=>u.kind==='human'),...ais].map(u=>u.id)})
   run("UPDATE ai_jobs SET status='published',draft=NULL,plan=NULL,updated=?,result=?,auto=?,version=version+1 WHERE id=?",now(),result,Number(auto),j.id)
   // Somebody who is still at it means the work goes on.
@@ -294,7 +295,7 @@ export function makeReviews({db,run,one,many,byId,tx,str,integer,fail,now,send,m
   fail(!one("SELECT 1 FROM ai_jobs WHERE task=? AND status IN "+live,t.id),'已有请求，请先处理或取消',409)
   // Work given in a message starts again from that message, with all it says.
   const said=team.saidIn(t.id),m=said&&msg(said),scope=m?.reply?'thread':'single'
-  const n=said||send(t.channel,me.id,'任务 #'+t.id+' · '+t.title,{mentions:[t.bot]})
+  const n=said||send(t.channel,me.id,say`任务 #${t.id} · ${t.title}`,{mentions:[t.bot]})
   if(said)insert(byId(t.bot),m,{author:me.id,reviewer:me.id,task:t.id,scope,history:excerpts(m,scope)})
   else queue(n,'chat',me.id,t.id)
   run("UPDATE tasks SET progress='已请求，等待 AI 接单',updated=? WHERE id=?",now(),t.id)

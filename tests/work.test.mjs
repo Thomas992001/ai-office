@@ -1,3 +1,4 @@
+import './zh.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makeRoom} from '../server.mjs'
@@ -27,6 +28,9 @@ test('a message that gives work gets a short name, a question does not',()=>{
   assert.equal(workIn('@Ada @Bit 帮我整理汇总表',/@(Ada|Bit)/g),'整理汇总表')
   assert.equal(brief('一'.repeat(40)),'一'.repeat(30)+'…')
   assert.equal(brief('先做这一件事，'+'一'.repeat(40)),'先做这一件事')
+  // In English a name ends with its sentence, or else between two words.
+  assert.equal(brief('Should the form be different for each source? Tell me the one thing you would do.'),'Should the form be different for each source?')
+  assert.equal(brief('Turn the table into two sentences that I can paste into the notes for Friday'),'Turn the table into two sentences that I can paste into the…')
 })
 
 async function setup(t){

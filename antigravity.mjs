@@ -5,6 +5,7 @@ import {homedir,tmpdir} from 'node:os'
 import {execFile} from 'node:child_process'
 import {dirname,join,isAbsolute} from 'node:path'
 import {stayOnline,refusal} from './agent-worker.mjs'
+import {tr} from './client-lang.mjs'
 const ensure=(ok,stage)=>{if(!ok)throw Error('antigravity: '+stage)}
 const families={gemini:'Gemini Models',claude:'Claude and GPT models'}
 const cfg={useG1Credits:false,toolPermission:'strict',allowNonWorkspaceAccess:false,modelProvider:''}
@@ -105,7 +106,7 @@ export async function keepAntigravity({seat,call,show,maxJobs,minutes,signal,run
       const offers=agyOffers(seat.provider,slugs)
       if(!offers)throw refusal('login')
       own=offers.own
-      if(!await enough(signal))show('套餐剩余用量不到 20%，或查不到用量。恢复以前，新的请求会直接退回。')
+      if(!await enough(signal))show(tr`套餐剩余用量不到 20%，或查不到用量。恢复以前，新的请求会直接退回。`)
       return offers
     },
     reply:async({input,use,signal})=>{
@@ -113,8 +114,8 @@ export async function keepAntigravity({seat,call,show,maxJobs,minutes,signal,run
       if(!await enough(signal))throw refusal('quota')
       const {model,effort}=use||own,slug=model+(effort?'-'+effort:'')
       if(!slugs.includes(slug))throw refusal('model')
-      show('本条用 '+slug+'。')
-      const words=input.instructions+'\n只回文字。不要读取任何项目、历史、文件或调用工具。以下是资料和问题。\n'+input.input
+      show(tr`本条用 ${slug}。`)
+      const words=input.instructions+'\n'+tr`只回文字。不要读取任何项目、历史、文件或调用工具。以下是资料和问题。`+'\n'+input.input
       return finished(await run(turnArgs(slug,'300s'),JSON.stringify({event:'user',message:{content:words}})+'\n',signal,310000),seat.provider,24000)
     }})
 }

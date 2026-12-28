@@ -4,6 +4,7 @@ import {existsSync, mkdtempSync, readdirSync, rmdirSync, statSync} from 'node:fs
 import {homedir,tmpdir} from 'node:os'
 import {join,isAbsolute} from 'node:path'
 import {stayOnline,refusal} from './agent-worker.mjs'
+import {tr} from './client-lang.mjs'
 
 function ensure(ok){if(!ok)throw Error('Claude Code unavailable')}
 export function claudeEnv(dir,env=process.env){
@@ -13,7 +14,8 @@ export function claudeEnv(dir,env=process.env){
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1',DISABLE_AUTOUPDATER:'1'}
 }
 // Fable is left out on purpose. On some plans it is paid for separately, and a
-// single run like this one would be charged without asking first.
+// single run like this one would be charged without asking first. What is said
+// about the models is translated by the page that shows it.
 const depths=['low','medium','high','xhigh','max']
 export const claudeOffers={own:{model:'sonnet'},list:[
   {id:'sonnet',name:'Sonnet',about:'日常问答和小任务，又快又省',efforts:depths},
@@ -59,7 +61,7 @@ export async function keepClaude({seat,call,show,maxJobs,minutes,signal,invoke})
     },
     reply:async({input,use,signal})=>{
       const run=use||claudeOffers.own
-      show('本条用 '+nameOf(run)+'。')
+      show(tr`本条用 ${nameOf(run)}。`)
       return claudeAnswer(await invoke(asked(run,input.instructions,'stream-json','--verbose'),input.input,signal,600000),run.model)
     }})
 }

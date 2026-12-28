@@ -19,6 +19,7 @@
 | `ROOM_PUBLIC_ORIGIN` | 完整的 HTTPS 地址，例如 `https://team.example.org`，小写，不带路径、末尾斜线和端口。Railway 上可以不填，会用平台给的域名 |
 | `ROOM_OWNER_PASSWORD` | 只在第一次启动、数据库还是空的时候需要，见下面的说明 |
 | `ROOM_NAME` | 可选，群名 |
+| `ROOM_LANG` | 可选，群的语言，`zh` 或 `en`。托管的群没有窗口可以问，不填就是中文 |
 
 ### 群主的第一个口令
 

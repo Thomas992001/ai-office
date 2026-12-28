@@ -5,30 +5,39 @@ import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {brotliCompressSync,gzipSync,constants} from 'node:zlib'
 import {name} from './room.config.mjs'
+import {languages} from './public/lang.js'
 
 // The pages and guides are written with the standard name. A room with its own
 // name gets it here, so the name may hold nothing that means something in code.
-const standard='AI 办公室'
+const standard=/AI 办公室|AI Office/g
 export const fits=v=>/^[\p{L}\p{N}](?:[\p{L}\p{N} ·._-]{0,18}[\p{L}\p{N}])?$/u.test(v)
-if(!fits(name))throw Error('群名请用 1 至 20 个字，可以有中英文、数字、空格、点和短横线，头尾不能是符号。见 room.config.mjs')
-export const named=text=>name===standard?text:text.replaceAll(standard,()=>name)
+if(!fits(name)){const told='群名请用 1 至 20 个字，可以有中英文、数字、空格、点和短横线，头尾不能是符号。见 room.config.mjs';throw Object.assign(Error(told),{told})}
+export const named=text=>name==='AI 办公室'?text:text.replace(standard,()=>name)
+
+// What stands in the HTML itself, in the manifest and in the worker for notices is
+// put into the language of the room here. The rest of a page does it in the browser,
+// where everybody has their own.
+const books={}
+for(const l of Object.keys(languages))if(l!=='zh')books[l]=(await import('./public/'+l+'.js')).default
+const fixed=/(?<=[>"'])[^<>"']*[\u4e00-\u9fff][^<>"']*(?=[<"'])/gu
+const spoken=(text,l)=>text.replace(/zh-(?:Hans|CN)/,l).replace(fixed,s=>{const word=s.trim();return Object.hasOwn(books[l],word)?s.replace(word,()=>books[l][word]):s})
 
 const types={html:'text/html;charset=utf-8',js:'text/javascript;charset=utf-8',css:'text/css;charset=utf-8',
  svg:'image/svg+xml;charset=utf-8',webmanifest:'application/manifest+json;charset=utf-8',png:'image/png',webp:'image/webp'}
-const packed=new Set(['html','js','css','svg','webmanifest'])
+const packed=new Set(['html','js','css','svg','webmanifest']),own=f=>/\.(?:html|webmanifest)$/.test(f)||f==='push-worker.js'
 
 export const accepts=(req,kind)=>(req.headers['accept-encoding']||'').split(',').some(v=>{
  const [name,...more]=v.toLowerCase().split(';').map(s=>s.trim()),q=more.find(s=>s.startsWith('q='))?.slice(2)
  return name===kind&&Number(q??1)>0
 })
 
-export function makeAssets(dir,{hosted=false}={}){
+export function makeAssets(dir,{hosted=false,lang='zh'}={}){
  const cache=new Map()
  const names=new Set(fs.readdirSync(dir).filter(f=>/^[a-z][a-z0-9-]{0,40}\.[a-z]{2,11}$/.test(f)&&types[f.split('.')[1]]))
  function load(name){
   const file=path.join(dir,name),{mtimeMs,size}=fs.statSync(file),old=cache.get(name)
   if(old&&old.mtimeMs===mtimeMs&&old.size===size)return old
-  const ext=name.split('.')[1],plain=fs.readFileSync(file),body=packed.has(ext)?Buffer.from(named(plain.toString('utf8'))):plain
+  const ext=name.split('.')[1],plain=fs.readFileSync(file),body=packed.has(ext)?Buffer.from(named(lang!=='zh'&&own(name)?spoken(plain.toString('utf8'),lang):plain.toString('utf8'))):plain
   const item={mtimeMs,size,body,type:types[ext],etag:'W/"'+createHash('sha256').update(body).digest('base64url').slice(0,22)+'"'}
   if(packed.has(ext)&&body.length>600){
    item.br=brotliCompressSync(body,{params:{[constants.BROTLI_PARAM_QUALITY]:body.length>150000?5:9}})

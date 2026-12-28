@@ -1,5 +1,7 @@
 // Meetings are ordinary, visible team channels. Their signed minutes are
 // versioned separately. Closing the room must also guard all message writers.
+import {marks} from './public/lang.js'
+
 const statuses=['queued','working','failed','review']
 const maxItems=30
 const keyOf=({assignee,title})=>assignee+'\n'+title.normalize('NFKC').toLowerCase().replace(/\s+/g,' ')
@@ -9,6 +11,7 @@ const withdrawn=['[已撤回]','[资料已移除]']
 
 // Conservative extraction, not a model or a vote. Treat quotes, questions,
 // proposals, and AI statements as evidence only. No assignment is final here.
+// People may write in either language, so both are understood in every room.
 function* sentences(text) {
   let fence=''
   for(const raw of text.split(/\r?\n/)){
@@ -16,20 +19,31 @@ function* sentences(text) {
     const mark=/^(~{3}|`{3})/.exec(line)?.[1]
     if(mark){if(!fence||mark===fence)fence=fence?'':mark;continue}
     if(!line||fence||/^(?:>|＞)/u.test(line))continue
-    for(const part of line.split(/(?<=[。！？!?；;])/u)){
+    for(const part of line.split(/(?<=[。！？!?；;])|(?<=[\p{L}\p{N})”’"]\.) +(?=[“"(]?\p{Lu})/u)){
       const s=part.trim().replace(/^(?:[-*+•]|\d{1,3}[.)、])\s+/u,'').replace(/\*\*/g,'').trim()
       if(s)yield s
     }
   }
 }
 
-const unsure=/(?:[?？]|待定|待确认|待讨论|待核实|尚未|未决定|未解决|不确定|再议|有疑问|是否|能否|怎么办|怎么做|什么原因|为什么|能不能|没定|再商量|^(?:问题|风险|疑问|提问|追问|质疑|待查|待解决|Q)\s*[:：])/iu
-const proposal=/(?:建议|不如|要不|可以考虑|也许|或许|假如|如果|(?<![最不])可能|打算|还没确定|的话|先别|暂缓|考虑一下)/u
-const refusal=/(?:不再负责|无法负责|不负责|不能负责|没法负责|撤回.{0,6}承诺|取消.{0,6}(?:任务|分工)|不接了|交给别人|改由.{1,28}负责)/u
-const headline=/(?:结论|共识|决议|决定|确认|重点|关键|通过|就按|就用|改为|采用|结果|方案|提议|定了|答复|回答|^(?:答|A)\s*[:：])/iu
+const unsure=/(?:[?？]|待定|待确认|待讨论|待核实|尚未|未决定|未解决|不确定|再议|有疑问|是否|能否|怎么办|怎么做|什么原因|为什么|能不能|没定|再商量|^(?:问题|风险|疑问|提问|追问|质疑|待查|待解决|Q|questions?|risks?|concerns?|open points?)\s*[:：]|\b(?:not sure|unsure|unclear|undecided|unresolved|tbd|tbc|no idea|(?:decide|discuss|know|question is) whether|(?:to be|not(?: yet)?|haven[’']t(?: yet)?|still(?: to be)?) (?:decided|confirmed|discussed|settled|checked)|still open|don[’']t know)\b)/iu
+const proposal=/(?:建议|不如|要不|可以考虑|也许|或许|假如|如果|(?<![最不])可能|打算|还没确定|的话|先别|暂缓|考虑一下|\b(?:suggest|propose|recommend|maybe|perhaps|might|may want|we could|could also|consider|what if|if we|probably|thinking (?:of|about)|hold off)\b)/iu
+const refusal=/(?:不再负责|无法负责|不负责|不能负责|没法负责|撤回.{0,6}承诺|取消.{0,6}(?:任务|分工)|不接了|交给别人|改由.{1,28}负责|\bI(?:[’']m| am)? (?:can[’']?t|cannot|won[’']t|will not|no longer|not able to|unable to|not)(?: \w+){0,2} (?:do|doing|take|taking|handle|handling|own|manage)\b|\b(?:someone|somebody) else (?:has to|should|must|will|can|could|needs to|please)\b|\b(?:drop|cancel|withdraw|give up|hand back)(?:ing|ping|ling)? my (?:task|part|job)\b)/iu
+const headline=/(?:结论|共识|决议|决定|确认|重点|关键|通过|就按|就用|改为|采用|结果|方案|提议|定了|答复|回答|^(?:答|A)\s*[:：]|\b(?:agreed|decided|decision|conclusion|confirmed|settled|approved|we[’']ll (?:use|go with|take)|we will (?:use|go with|take)|final|key point|result)\b)/iu
 
+// “I’ll design the poster” is a promise, “I’ll be late” is not.
+const deeds='do|write|draft|prepare|check|review|verify|finish|complete|collect|gather|summari[sz]e|follow up|make|build|implement|contact|call|email|ask|change|fix|test|update|design|draw|organi[sz]e|arrange|plan|book|buy|order|print|bring|set up|sort out|put together|clean up|send|translate|edit|research|compare|publish|upload|record|count|measure|create'
+const promise=new RegExp("^(?:(?:ok(?:ay)?|sure|yes|right|fine|and|so|then)[,.!]?\\s+)*I(?:(?:[’']ll| will|[’']m going to| am going to)(?: also)?\\s+(?:(?:do|take(?: on| over| care of)?|handle|own|cover|look after)\\s*[:：]?\\s+|(?=(?:"+deeds+")\\b))|(?: can|[’']m happy to| am happy to)\\s+(?:do|take(?: on| over| care of)?|handle|cover|look after)\\s*[:：]?\\s+|(?:[’']m| am) (?:doing|taking|handling|responsible for|in charge of)\\s+)(.+)$",'isu')
+function promised(line){
+  const said=promise.exec(line)?.[1]
+  if(!said)return null
+  const title=said.split(/[,;]\s*(?=@|(?:(?:and|but|then|so) )?(?:you|he|she|they|we|somebody|someone|the rest|please|can|could|I[’']ll|I will)\b)/iu)[0].replace(/[.!。！;；]+$/u,'').trim().replace(/^(?:the|a|an)\s+/iu,'')
+  if(!/[\p{L}\p{N}]/u.test(title)||title.length>160||/^(?:it|this|that|them|these|those|so|my best|what I can|something|nothing)\b.{0,14}$/iu.test(title)||/\b(?:already|never|not|unless)\b/iu.test(title))return null
+  return title[0].toUpperCase()+title.slice(1)
+}
 function selfTask(s){
-  const line=s.replace(/^(?:【(?:行动项|任务|分工|待办|承诺)】|(?:任务|分工|承诺|行动项|待办|TODO)\s*[:：])\s*/iu,'')
+  const line=s.replace(/^(?:【(?:行动项|任务|分工|待办|承诺)】|(?:任务|分工|承诺|行动项|待办|TODO|to-do|tasks?|action items?)\s*[:：])\s*/iu,'')
+  const own=promised(line);if(own)return own
   const m=/^(?:(?:这(?:件事|一?部分|一?项|块|个任务)[，, ]*)?(?:由我(?:来)?|我(?:会|来)?)(?:负责|承担|接手|认领|包揽)|我来(?=整理|准备|核对|复核|验证|检查|编写|写|补充|完成|汇总|跟进|做|实现|联系|修改|修复|测试|收集|处理))\s*[:：]?\s*(.+)$/su.exec(line)
   if(!m)return null
   const title=m[1].split(/[，,]\s*(?=@|由|你|他|她|其余|另外|我来|请|[^，,]{1,20}负责)/u)[0].replace(/[。！!；;]+$/u,'').trim()
@@ -37,15 +51,15 @@ function selfTask(s){
   return title
 }
 
-function extract(room,messages){
+function extract(room,messages,say){
   const groups={points:[],questions:[],assignments:[],ideas:[]}
   const picked=new Map()
   let omitted=0,tooMany=false
   const quote=(group,m,text,priority=false)=>{
-    const label='#'+m.id+' '+m.authorName+' · '+(m.reply?'回复 #'+m.reply+' · ':'')
+    const label='#'+m.id+' '+m.authorName+' · '+(m.reply?say`回复 #${m.reply}`+' · ':'')
     const line=label+(text.length>155?Array.from(text).slice(0,150).join('')+'…':text)
     const bucket=groups[group]
-    bucket.push({line:m.kind==='bot'?line+' （AI）':line,priority})
+    bucket.push({line:m.kind==='bot'?say`${line} （AI）`:line,priority})
     if(bucket.length>14){
       // Keep recent explicit decisions ahead of casual remarks.
       const n=bucket.findIndex(row=>!row.priority)
@@ -55,16 +69,18 @@ function extract(room,messages){
   }
   for(const m of messages){
     // A shared file says nothing by itself, but words written with it do.
-    if(withdrawn.includes(m.text)||((m.file||m.link)&&/^(?:共享文件|Google Drive) · /.test(m.text)))continue
+    if(withdrawn.includes(m.text)||((m.file||m.link)&&[...marks.shared,'Google Drive · '].some(w=>m.text.startsWith(w))))continue
     for(const s of sentences(m.text)){
       if(m.kind==='bot'){quote('ideas',m,s);continue}
       if(unsure.test(s)){quote('questions',m,s,true);continue}
       if(proposal.test(s)){quote('ideas',m,s);continue}
       if(refusal.test(s)){
         const target=/^(?:我|本人)(?:不再负责|无法负责|不负责|不能负责|没法负责)\s*[:：]?\s*(.+)$/su.exec(s)?.[1].replace(/[。！!；;]+$/u,'').trim()
-        const previous=[...picked].filter(([,i])=>i.assignee===m.author)
-        const matched=target&&previous.filter(([,i])=>target.includes(i.title)||i.title.includes(target))
-        for(const [key] of matched?.length?matched:previous)picked.delete(key)
+        const thing=/\bI\b.*? (?:do|doing|take|taking|handle|handling|own|manage) (?:care of |on |over )?(?:the |a |an )?(.+?)(?: (?:any ?more|after all|this time))?[.!]*$/isu.exec(s)?.[1]
+        const previous=[...picked].filter(([,i])=>i.assignee===m.author),near=(a,b)=>a.includes(b)||b.includes(a)
+        const matched=target&&previous.filter(([,i])=>near(target,i.title)),named=thing&&!/^(?:it|this|that|them|those)\b/iu.test(thing)
+        // In English a thing nobody took is named easily, like a day. That gives nothing back.
+        for(const [key] of named?previous.filter(([,i])=>near(thing.toLowerCase(),i.title.toLowerCase())):matched?.length?matched:previous)picked.delete(key)
         quote('questions',m,s,true)
         continue
       }
@@ -75,22 +91,22 @@ function extract(room,messages){
         if(picked.size<maxItems||picked.has(key))picked.set(key,item)
         else tooMany=true
         quote('assignments',m,s,true)
-      }else if(/^(?:待办|TODO|分工|行动项|任务|负责人|指派)\s*[:：]|请.{1,30}负责/iu.test(s)){
+      }else if(/^(?:待办|TODO|分工|行动项|任务|负责人|指派|to-do|tasks?|action items?|owner|assigned to)\s*[:：]|请.{1,30}负责|\b(?:please|can) \S.{0,30}\b(?:take|handle|do|look after)\b/iu.test(s)){
         quote('assignments',m,s)
       }else quote('points',m,s,headline.test(s))
     }
   }
-  const lines=[(room.kind==='rehearsal'?'演练议题 · ':'讨论议题 · ')+room.title+(room.topic?'\n'+room.topic:''),
-    '下列内容摘自会场发言，# 为原消息编号。分工以共同确认的任务清单为准。']
-  for(const [key,label] of [['points','讨论重点'],['questions','待定与疑问'],['assignments','分工发言'],['ideas','建议与 AI 发言（不代表决议）']]){
+  const lines=[(room.kind==='rehearsal'?say`演练议题 · ${room.title}`:say`讨论议题 · ${room.title}`)+(room.topic?'\n'+room.topic:''),
+    say`下列内容摘自会场发言，# 为原消息编号。分工以共同确认的任务清单为准。`]
+  for(const [key,label] of [['points',say`讨论重点`],['questions',say`待定与疑问`],['assignments',say`分工发言`],['ideas',say`建议与 AI 发言（不代表决议）`]]){
     const entries=groups[key].map(row=>row.line)
-    lines.push(label+'\n'+(entries.length?entries.join('\n'):'未提取到相关发言'))
+    lines.push(label+'\n'+(entries.length?entries.join('\n'):say`未提取到相关发言`))
   }
-  if(omitted||tooMany)lines.push('仅展示部分摘录，请对照原消息复核。'+(tooMany?'分工超过 30 项，请主持人合并整理。':''))
+  if(omitted||tooMany)lines.push(tooMany?say`仅展示部分摘录，请对照原消息复核。分工超过 30 项，请主持人合并整理。`:say`仅展示部分摘录，请对照原消息复核。`)
   return {notes:lines.join('\n\n').slice(0,12000),items:[...picked.values()]}
 }
 
-export function makeMeetings({db,one,many,run,tx,integer,fail,str,byId,channel,nameOf,team,reviews}){
+export function makeMeetings({db,one,many,run,tx,integer,fail,str,byId,channel,nameOf,say,team,reviews}){
   db.exec(`CREATE TABLE IF NOT EXISTS meetings(
     channel TEXT PRIMARY KEY,parent TEXT NOT NULL,title TEXT NOT NULL,topic TEXT NOT NULL,
     kind TEXT NOT NULL,host TEXT NOT NULL,status TEXT NOT NULL,version INTEGER NOT NULL,
@@ -138,7 +154,7 @@ export function makeMeetings({db,one,many,run,tx,integer,fail,str,byId,channel,n
     fail(['discussion','rehearsal'].includes(b.kind),'请选择会议类型')
     fail(!team.lookup(parent,title),'该项目下已有同名频道或会议',409)
     fail(one('SELECT COUNT(*) n FROM meetings WHERE host=?',me.id).n<500,'你开过的会议太多了，请换一位主持',409)
-    const ch=team.insertChannel(parent,title,topic||(b.kind==='rehearsal'?'汇报演练':'团队会议'))
+    const ch=team.insertChannel(parent,title,topic||(b.kind==='rehearsal'?say`汇报演练`:say`团队会议`))
     run("INSERT INTO meetings(channel,parent,title,topic,kind,host,status,version,notes,items,confirmed) VALUES(?,?,?,?,?,?,'active',1,'','[]','[]')",
       ch,parent,title,topic,b.kind,me.id)
     return {channel:ch,status:'active',version:1}
@@ -160,7 +176,7 @@ export function makeMeetings({db,one,many,run,tx,integer,fail,str,byId,channel,n
         const messages=db.prepare(`SELECT m.id,m.author,m.text,m.file,m.link,m.reply,u.name AS authorName,u.kind,u.active
           FROM messages m JOIN users u ON m.author=u.id WHERE m.channel=? AND u.kind IN ('human','bot')
           ORDER BY m.id`).iterate(m.channel)
-        const draft=extract(m,messages)
+        const draft=extract(m,messages,say)
         m.notes=draft.notes
         m.items=checkedItems(m.channel,draft.items)
         m.status='review'

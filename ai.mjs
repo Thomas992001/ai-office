@@ -3,6 +3,7 @@ import https from 'node:https';
 import { rootCertificates } from 'node:tls';
 import { addAbortListener } from 'node:events';
 import { debuglog } from 'node:util';
+import { tr } from './client-lang.mjs';
 
 const providers = new Map([
   ['codex', { label: 'Codex · OpenAI API', host: 'api.openai.com', model: /(?:^|-)codex(?:-|$)/ }],
@@ -13,10 +14,10 @@ const local = new Map();
 const limit = 1024 * 1024;
 const deadline = 90_000;
 const maxTokens = 4_096;
-const busyMessage = '本机正在等候另一条回复，请稍后重新确认。';
-const cancelled = '本次等待已取消。已经发出的请求可能仍会计费。';
-const manual = '本机模型不走这里，请用 node client.mjs worker 启动。';
-const invalid = '未收到完整的纯文字答复，请在本机核对接口和模型。';
+const busyMessage = tr`本机正在等候另一条回复，请稍后重新确认。`;
+const cancelled = tr`本次等待已取消。已经发出的请求可能仍会计费。`;
+const manual = tr`本机模型不走这里，请用 node client.mjs worker 启动。`;
+const invalid = tr`未收到完整的纯文字答复，请在本机核对接口和模型。`;
 const seatToken = /seat_[A-Za-z0-9_-]{43}/;
 let busy = false;
 
@@ -26,16 +27,16 @@ export function inspect() {
     const available = local.has(id);
     state[id] = {
       available, label,
-      detail: available ? '本机已配置，连接情况未核实。每条需另行批准。' : '未配置独立 API，可人工转交。',
+      detail: available ? tr`本机已配置，连接情况未核实。每条需另行批准。` : tr`未配置独立 API，可人工转交。`,
     };
   }
-  state.local = { available: false, label: '本机模型', detail: manual };
+  state.local = { available: false, label: tr`本机模型`, detail: manual };
   return state;
 }
 
 function provider(id) {
   if (id === 'local') throw new Error(manual);
-  if (!providers.has(id)) throw new Error('未识别的接收方。');
+  if (!providers.has(id)) throw new Error(tr`未识别的接收方。`);
   return providers.get(id);
 }
 
@@ -46,7 +47,7 @@ export function configure(id, profile) {
   local.delete(id);
   if (profile === null) return;
   if (debuglog('http').enabled || debuglog('https').enabled) {
-    throw new Error('本机启用了网络调试日志，未接受密钥。');
+    throw new Error(tr`本机启用了网络调试日志，未接受密钥。`);
   }
   const { model, apiKey } = profile ?? {};
   if (typeof model !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,127}$/.test(model) ||
@@ -56,7 +57,7 @@ export function configure(id, profile) {
       (apiKey.startsWith('sk-ant-') && id !== 'claude') ||
       (apiKey.startsWith('sk-proj-') && id !== 'codex') ||
       (apiKey.startsWith('AIza') && id !== 'gemini')) {
-    throw new Error('请检查本机模型名和该提供商的独立 API 密钥。');
+    throw new Error(tr`请检查本机模型名和该提供商的独立 API 密钥。`);
   }
   local.set(id, { model, apiKey });
 }
@@ -132,7 +133,7 @@ function replyFrom(id, message) {
 function post(id, { host }, { path, auth, data }, signal) {
   return new Promise((resolve, reject) => {
     let req, response, listener, done = false;
-    const timer = setTimeout(() => finish('等待超过 90 秒，已断开。请求可能仍会计费。'), deadline);
+    const timer = setTimeout(() => finish(tr`等待超过 90 秒，已断开。请求可能仍会计费。`), deadline);
     function finish(error, result) {
       if (done) return;
       done = true;
@@ -146,7 +147,7 @@ function post(id, { host }, { path, auth, data }, signal) {
         resolve(result);
       }
     }
-    const failed = () => finish('连接未完成，请检查本机网络。请求可能已经发出。');
+    const failed = () => finish(tr`连接未完成，请检查本机网络。请求可能已经发出。`);
     try {
       if (signal) listener = addAbortListener(signal, () => finish(cancelled));
       if (signal?.aborted) return finish(cancelled);
@@ -162,9 +163,9 @@ function post(id, { host }, { path, auth, data }, signal) {
         if (done) return res.destroy();
         response = res;
         const code = res.statusCode;
-        if (code === 401 || code === 403) return finish('提供商拒绝访问，请在本机核对密钥和模型权限。');
-        if (code === 429) return finish('提供商限流或额度不足。本机没有自动重试。');
-        if (code !== 200) return finish('提供商未返回成功状态。本机没有转发或重试。');
+        if (code === 401 || code === 403) return finish(tr`提供商拒绝访问，请在本机核对密钥和模型权限。`);
+        if (code === 429) return finish(tr`提供商限流或额度不足。本机没有自动重试。`);
+        if (code !== 200) return finish(tr`提供商未返回成功状态。本机没有转发或重试。`);
         if (!/^application\/json(?:\s*;|$)/i.test(res.headers['content-type'] ?? '') ||
             Number(res.headers['content-length']) > limit) return finish(invalid);
         let size = 0;
@@ -194,15 +195,15 @@ function post(id, { host }, { path, auth, data }, signal) {
 // Approval is a decision of the local interactive caller, never a field of an incoming message.
 export async function answer(id, prompt, options = {}) {
   if (Object.getOwnPropertyDescriptor(options ?? {}, 'approved')?.value !== true) {
-    throw new Error('尚未在本机批准这次外发。');
+    throw new Error(tr`尚未在本机批准这次外发。`);
   }
   const service = provider(id);
   const profile = local.get(id);
-  if (!profile) throw new Error('请在本机配置独立 API 或使用人工转交。');
+  if (!profile) throw new Error(tr`请在本机配置独立 API 或使用人工转交。`);
   if (busy) throw new Error(busyMessage);
-  if (!allowedText(prompt)) throw new Error('请核对文本长度、控制字符及密钥，未发送。');
+  if (!allowedText(prompt)) throw new Error(tr`请核对文本长度、控制字符及密钥，未发送。`);
   const { signal } = options;
-  if (signal !== undefined && !(signal instanceof AbortSignal)) throw new Error('取消信号无效。');
+  if (signal !== undefined && !(signal instanceof AbortSignal)) throw new Error(tr`取消信号无效。`);
   if (signal?.aborted) throw new Error(cancelled);
   busy = true;
   try {

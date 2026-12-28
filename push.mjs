@@ -5,6 +5,7 @@
 import {createCipheriv,createECDH,createHmac,createPrivateKey,generateKeyPairSync,hkdfSync,randomBytes,sign} from 'node:crypto'
 import {publicURL} from './callback.mjs'
 import {oneLine} from './public/markdown.js'
+import {isLanguage,speak} from './words.mjs'
 
 const second=1000,minute=60*second,hour=60*minute,day=24*hour
 // `settle` leaves time to read something elsewhere first, `open` does the same for
@@ -34,12 +35,16 @@ export function seal(text,{p256dh,auth},{salt=randomBytes(16),ours,full=0}={}){
 const size=(v,n)=>typeof v==='string'&&/^[\w-]{16,120}={0,2}$/.test(v)&&Buffer.from(v,'base64url').length===n
 const usable=b=>{if(!size(b.p256dh,65)||!size(b.auth,16))return false;try{seal('',b);return true}catch{return false}}
 
-export const pushSchema=db=>db.exec(`CREATE TABLE IF NOT EXISTS push_devices(
+export function pushSchema(db){
+ db.exec(`CREATE TABLE IF NOT EXISTS push_devices(
   id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,session TEXT NOT NULL UNIQUE,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,
   every INTEGER NOT NULL,quiet INTEGER NOT NULL,created INTEGER NOT NULL,until INTEGER NOT NULL,
   told TEXT NOT NULL DEFAULT '{}',failed INTEGER NOT NULL DEFAULT 0,mute INTEGER NOT NULL DEFAULT 0,gone INTEGER NOT NULL DEFAULT 0)`)
+ // The language its page is in. Empty is the one of the room.
+ if(!db.prepare('PRAGMA table_info(push_devices)').all().some(c=>c.name==='lang'))db.exec("ALTER TABLE push_devices ADD COLUMN lang TEXT NOT NULL DEFAULT ''")
+}
 
-export function makePush({one,many,run,now,fail,byId,take,external,post,activity,open}){
+export function makePush({lang,one,many,run,now,fail,byId,take,external,post,activity,open}){
  // The room signs its notes, so an address only ever takes them from this room.
  // The key is made once. Another one would silence every device.
  function signer(){
@@ -58,36 +63,38 @@ export function makePush({one,many,run,now,fail,byId,take,external,post,activity
   passes.set(service,{text,until:now()+11*hour});return text
  }
 
- // ---- What a closed page would have to say
- function waiting(uid,every){
+ // ---- What a closed page would have to say, in the language of that page
+ const spoken=d=>isLanguage(d.lang)?d.lang:lang
+ function waiting(uid,every,say){
   const since=now()-bounds.age,{calls,rest}=activity.unseen(uid,since,every),out=[]
-  const said=m=>({upto:m.id,at:m.created,by:m.author,body:m.room+'：'+oneLine(m.text,120),to:'chat/'+m.channel+'/m/'+m.id})
-  for(const m of calls)out.push({key:'c-'+m.channel,title:m.who+(JSON.parse(m.mentions).includes(uid)?' 提到了你':' 回复了你'),...said(m)})
+  const said=m=>({upto:m.id,at:m.created,by:m.author,body:say`${m.room}：${oneLine(m.text,120)}`,to:'chat/'+m.channel+'/m/'+m.id})
+  for(const m of calls)out.push({key:'c-'+m.channel,title:JSON.parse(m.mentions).includes(uid)?say`${m.who} 提到了你`:say`${m.who} 回复了你`,...said(m)})
   // From the few AIs to what waits with each, never through all that is long done.
-  const asked=many(`SELECT a.created AS at,a.asker,w.name AS who,b.name AS bot,CASE WHEN a.task IS NULL THEN '帮忙' ELSE '做一件事' END AS what
+  const asked=many(`SELECT a.created AS at,a.asker,w.name AS who,b.name AS bot,CASE WHEN a.task IS NULL THEN 'help' ELSE 'work' END AS what
     FROM users b CROSS JOIN ai_asks a ON a.bot=b.id AND a.status='waiting' JOIN users w ON w.id=a.asker WHERE b.owner=? AND a.created>?
    UNION ALL SELECT j.created,t.owner,w.name,b.name,'' FROM users b CROSS JOIN own_jobs j ON j.bot=b.id AND j.status='waiting' JOIN own_talks t ON t.id=j.talk JOIN users w ON w.id=t.owner
     WHERE b.owner=? AND j.created>? ORDER BY 1 DESC`,uid,since,uid,since)
   if(asked.length){
    const a=asked[0]
-   out.push({key:'asks',upto:a.at,at:a.at,title:asked.length>1?asked.length+' 个请求等你决定':a.asker===uid?'内容改过了，还让 '+a.bot+' 继续吗？':a.what?a.who+' 想请你的 '+a.bot+' '+a.what:a.who+' 想私下问你的 '+a.bot,
-    body:'同意以后才会用你的额度',to:'inbox'})
+   out.push({key:'asks',upto:a.at,at:a.at,title:asked.length>1?say`${asked.length} 个请求等你决定`:a.asker===uid?say`内容改过了，还让 ${a.bot} 继续吗？`:
+     a.what==='help'?say`${a.who} 想请你的 ${a.bot} 帮忙`:a.what?say`${a.who} 想请你的 ${a.bot} 做一件事`:say`${a.who} 想私下问你的 ${a.bot}`,
+    body:say`同意以后才会用你的额度`,to:'inbox'})
   }
   const drafts=many("SELECT j.updated AS at,b.name FROM users b CROSS JOIN ai_jobs j ON j.bot=b.id AND j.status='review' WHERE j.reviewer=? AND j.updated>? ORDER BY j.updated DESC",uid,since)
-  if(drafts.length)out.push({key:'drafts',upto:drafts[0].at,at:drafts[0].at,title:drafts.length>1?drafts.length+' 份回答等你看':drafts[0].name+' 写好了，等你看',body:'你确认以后才会发布',to:'inbox'})
+  if(drafts.length)out.push({key:'drafts',upto:drafts[0].at,at:drafts[0].at,title:drafts.length>1?say`${drafts.length} 份回答等你看`:say`${drafts[0].name} 写好了，等你看`,body:say`你确认以后才会发布`,to:'inbox'})
   // Several AIs often answer the same question. One notice when they are done.
   for(const p of many(`SELECT MAX(p.id) AS id,p.talk,p.name,p.created,t.seat,COUNT(*) AS n,
      (SELECT COUNT(*) FROM own_jobs j WHERE j.talk=t.id AND j.status IN ('queued','working')) AS busy
     FROM own_posts p JOIN own_talks t ON t.id=p.talk WHERE t.owner=? AND t.hidden=0 AND p.id>t.seen AND p.author!=t.owner AND p.created>? GROUP BY p.talk ORDER BY 1 DESC`,uid,since))
-   out.push({key:'o-'+p.talk,upto:p.id,at:p.created,title:(p.n===1&&p.name||'你的 AI')+' 答好了',body:p.seat?'打开私聊看看':'在私聊里，只有你看得到',to:'own/'+p.talk,...(p.busy?{wait:bounds.answers}:{})})
+   out.push({key:'o-'+p.talk,upto:p.id,at:p.created,title:p.n===1&&p.name?say`${p.name} 答好了`:say`你的 AI 答好了`,body:p.seat?say`打开私聊看看`:say`在私聊里，只有你看得到`,to:'own/'+p.talk,...(p.busy?{wait:bounds.answers}:{})})
   const due=many(`SELECT s.remind,m.id,m.channel,substr(m.text,1,600) AS text,s.uid AS author,COALESCE(c.label,c.name) AS room FROM saved_messages s JOIN messages m ON m.id=s.mid JOIN channels c ON c.id=m.channel
    WHERE s.uid=? AND s.remind<=? AND s.remind>? ORDER BY s.remind DESC`,uid,now(),since)
-  if(due.length)out.push({key:'later',...said(due[0]),upto:due[0].remind,at:due[0].remind,title:due.length>1?due.length+' 条提醒到时间了':'到时间了，你要我提醒的',wait:0,...(due.length>1?{to:'inbox'}:{})})
+  if(due.length)out.push({key:'later',...said(due[0]),upto:due[0].remind,at:due[0].remind,title:due.length>1?say`${due.length} 条提醒到时间了`:say`到时间了，你要我提醒的`,wait:0,...(due.length>1?{to:'inbox'}:{})})
   for(const m of rest)out.push({key:'w-'+m.channel,title:m.who+' · '+m.room,...said(m),body:oneLine(m.text,120),every:true})
   return out
  }
- const hello={key:'hello',title:'提醒已开启',body:'有人叫你，或者 AI 等你看的时候，会像这样提醒你。',to:'settings/notify'}
- const bye={key:'bye',title:'登录已过期',body:'点这里重新登录，才能继续收到提醒。',to:'inbox'}
+ const hello=say=>({key:'hello',title:say`提醒已开启`,body:say`有人叫你，或者 AI 等你看的时候，会像这样提醒你。`,to:'settings/notify'})
+ const bye=say=>({key:'bye',title:say`登录已过期`,body:say`点这里重新登录，才能继续收到提醒。`,to:'inbox'})
 
  // ---- To whom and when
  const alive=(more='')=>`SELECT d.* FROM push_devices d JOIN sessions s ON s.hash=d.session AND s.uid=d.uid JOIN users u ON u.id=d.uid
@@ -104,14 +111,15 @@ export function makePush({one,many,run,now,fail,byId,take,external,post,activity
   // ran out says so once, because nothing more would come.
   for(const d of many(`SELECT * FROM push_devices d WHERE NOT EXISTS(SELECT 1 FROM sessions s JOIN users u ON u.id=s.uid WHERE s.hash=d.session AND s.uid=d.uid AND s.expires>? AND u.active=1)`,now())){
    run('DELETE FROM push_devices WHERE id=?',d.id)
-   if(!d.gone&&now()>=d.until&&byId(d.uid))hurry(d,bye,Infinity)
+   if(!d.gone&&now()>=d.until&&byId(d.uid))hurry(d,bye(speak(spoken(d))),Infinity)
   }
   const at=now(),lists=new Map(),still=new Set(),devices=many(alive(),at),all=new Set(devices.filter(d=>d.every).map(d=>d.uid));let next=Infinity
   for(const d of devices){
-   if(!lists.has(d.uid))lists.set(d.uid,waiting(d.uid,all.has(d.uid)))
+   const l=spoken(d),whose=l+' '+d.uid
+   if(!lists.has(whose))lists.set(whose,waiting(d.uid,all.has(d.uid),speak(l)))
    const told=JSON.parse(d.told),out=[],lately=(rang.get(d.id)||[]).filter(r=>r.at>at-bounds.span)
    const free=(list,most)=>list.length<most?0:list[list.length-most].at+bounds.span
-   for(const item of lists.get(d.uid)){
+   for(const item of lists.get(whose)){
     const [upto,last]=told[item.key]||[0,0],spot=d.id+' '+item.key,by=item.by||item.key,half=bounds.burst/2
     if(item.every&&!d.every||item.at<d.created||item.upto<=upto)continue
     still.add(spot);if(!first.has(spot))first.set(spot,at)
@@ -133,7 +141,7 @@ export function makePush({one,many,run,now,fail,byId,take,external,post,activity
 
  // ---- Sending
  // Safari shows this form by itself. Others hand it to push-worker.js.
- const letter=(d,item)=>JSON.stringify({web_push:8030,notification:{title:item.title,body:d.quiet&&!['hello','bye'].includes(item.key)?'打开查看':item.body,lang:'zh-CN',
+ const letter=(d,item)=>JSON.stringify({web_push:8030,notification:{title:item.title,body:d.quiet&&!['hello','bye'].includes(item.key)?speak(spoken(d))`打开查看`:item.body,lang:spoken(d)==='zh'?'zh-CN':spoken(d),
   navigate:external+'/#/'+item.to,tag:item.key,app_badge:String(Object.values(activity.summary(d.uid)).reduce((n,r)=>n+r.direct,0))}}).toWellFormed()
  async function hand(d,item,tries=0){
   const {origin:service,hostname}=new URL(d.endpoint);let status=0
@@ -159,7 +167,7 @@ export function makePush({one,many,run,now,fail,byId,take,external,post,activity
  // Not if it was read by now, or if something newer goes out in its place. What was
  // corrected in the meantime is told as it reads now.
  function retry(id,item,tries){
-  const d=one(alive(' AND d.id=?'),now(),id),here=d&&waiting(d.uid,!!d.every).find(i=>i.key===item.key)
+  const d=one(alive(' AND d.id=?'),now(),id),here=d&&waiting(d.uid,!!d.every,speak(spoken(d))).find(i=>i.key===item.key)
   if(here?.upto===item.upto)hurry(d,here,tries)
  }
 
@@ -169,23 +177,24 @@ export function makePush({one,many,run,now,fail,byId,take,external,post,activity
  async function manage(me,session,b){
   if(b.action==='off'){run('DELETE FROM push_devices WHERE session=?',session);return view(session)}
   if(b.action==='on'||b.action==='set')fail(typeof b.every==='boolean'&&typeof b.quiet==='boolean')
+  const speaks=isLanguage(b.lang)?b.lang:''
   if(b.action==='on'){
    const endpoint=served(b.endpoint),until=one('SELECT expires FROM sessions WHERE hash=? AND uid=?',session,me.id)?.expires
    fail(until,'登录已失效',401);fail(endpoint&&usable(b),'这个浏览器的推送服务还不支持',422)
    const old=one('SELECT * FROM push_devices WHERE endpoint=?',endpoint)
    fail(!old?.gone,'这个推送地址已失效，请重新开启',410)
-   if(old?.session===session&&old.uid===me.id)run('UPDATE push_devices SET p256dh=?,auth=?,every=?,quiet=? WHERE id=?',b.p256dh,b.auth,+b.every,+b.quiet,old.id)
+   if(old?.session===session&&old.uid===me.id)run('UPDATE push_devices SET p256dh=?,auth=?,every=?,quiet=?,lang=? WHERE id=?',b.p256dh,b.auth,+b.every,+b.quiet,speaks,old.id)
    else{
     run('DELETE FROM push_devices WHERE session=? OR endpoint=?',session,endpoint)
-    run('INSERT INTO push_devices(uid,session,endpoint,p256dh,auth,every,quiet,created,until) VALUES(?,?,?,?,?,?,?,?,?)',me.id,session,endpoint,b.p256dh,b.auth,+b.every,+b.quiet,now(),until)
+    run('INSERT INTO push_devices(uid,session,endpoint,p256dh,auth,every,quiet,lang,created,until) VALUES(?,?,?,?,?,?,?,?,?,?)',me.id,session,endpoint,b.p256dh,b.auth,+b.every,+b.quiet,speaks,now(),until)
     run('DELETE FROM push_devices WHERE uid=? AND id NOT IN (SELECT id FROM push_devices WHERE uid=? ORDER BY id DESC LIMIT ?)',me.id,me.id,bounds.devices)
    }
    if(b.hello!==true)return view(session)
   }else if(b.action==='set'){
-   run('UPDATE push_devices SET every=?,quiet=? WHERE session=?',+b.every,+b.quiet,session);return view(session)
+   run('UPDATE push_devices SET every=?,quiet=?,lang=? WHERE session=?',+b.every,+b.quiet,speaks,session);return view(session)
   }else fail(b.action==='test','没有此操作',404)
   const d=mine(session);fail(d,'这台设备还没有开启提醒',409);take('push-test:'+me.id,8,1/20)
-  const sent=await hand(d,hello,Infinity);return {...(closed?{}:view(session)),sent}
+  const sent=await hand(d,hello(speak(spoken(d))),Infinity);return {...(closed?{}:view(session)),sent}
  }
  return {view,manage,changed:()=>wake(bounds.beat),forget:uid=>run('DELETE FROM push_devices WHERE uid=?',uid),
   close(){closed=true;clearTimeout(timer);for(const t of timers)clearTimeout(t);timers.clear()}}

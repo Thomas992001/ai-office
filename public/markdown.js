@@ -1,6 +1,7 @@
 // A small, safe Markdown subset. Every character is escaped first and only the
 // tags below are ever produced, so message text can never become markup.
-import {html,raw} from './util.js'
+import {html,tr,raw} from './util.js'
+import {clip} from './work.js'
 
 const cap=600
 const token=new RegExp([
@@ -11,7 +12,7 @@ const token=new RegExp([
  '(?<![\\p{L}\\p{N}_])_(?=[^\\s_])([^_\\n]{1,'+cap+'}?)(?<=[^\\s_])_(?![\\p{L}\\p{N}_])',     // 6 italic
  '!?\\[([^\\]\\n]{1,200})\\]\\((https?:\\/\\/[^\\s()<>]{1,1000}(?:\\([^\\s()<>]{0,200}\\)[^\\s()<>]{0,400})?)\\)', // 7 8 link
  '(https?:\\/\\/[^\\s<>"\'`，。；：！？、（）【】《》「」“”‘’]{1,1000})',                       // 9 address
- '任务 ?#(\\d{1,9})(?!\\d)',                                                                   // 10 task
+ '(?:任务|(?<![\\p{L}\\p{N}_])[Tt]ask) ?#(\\d{1,9})(?!\\d)',                                          // 10 task
  '(?<![\\p{L}\\p{N}&/#])#(\\d{1,9})(?![\\p{L}\\p{N}])'                                         // 11 message
 ].join('|'),'gu')
 
@@ -57,7 +58,7 @@ export function inline(text,opt={},depth=0){
   else if(m[8])out.push(address(m[8],m[7]))
   else if(m[9])out.push(address(m[9]))
   else if(!opt.refs)out.push(html`${m[0]}`)
-  else out.push(m[10]?html`<button type="button" class="ref" data-act="task" data-id="${m[10]}">任务 #${m[10]}</button>`:html`<button type="button" class="ref" data-act="jump" data-id="${m[11]}">#${m[11]}</button>`)
+  else out.push(m[10]?html`<button type="button" class="ref" data-act="task" data-id="${m[10]}">${m[0].replace(/ ?#/,' #')}</button>`:html`<button type="button" class="ref" data-act="jump" data-id="${m[11]}">#${m[11]}</button>`)
   from=at+m[0].length
  }
  out.push(names(text.slice(from),opt))
@@ -114,7 +115,7 @@ function blocks(lines,opt,depth=0){
    const body=[];i++
    while(i<lines.length&&!(lines[i].trim().startsWith(m[1])&&/^ *[`~]+ *$/.test(lines[i])))body.push(lines[i++])
    i++
-   out.push(html`<figure class="code"><figcaption><span>${m[2]||'代码'}</span><button type="button" data-act="copycode">复制</button></figcaption><pre><code>${paint(body.join('\n'),m[2])}</code></pre></figure>`);continue
+   out.push(html`<figure class="code"><figcaption><span>${m[2]||tr`代码`}</span><button type="button" data-act="copycode">${tr`复制`}</button></figcaption><pre><code>${paint(body.join('\n'),m[2])}</code></pre></figure>`);continue
   }
   if(m=head.exec(line)){const n=m[1].length;out.push(raw('<h'+(n+2)+'>'),inline(closed(m[2]),opt),raw('</h'+(n+2)+'>'));i++;continue}
   if(rule.test(line)){out.push(raw('<hr>'));i++;continue}
@@ -170,8 +171,8 @@ export function nameBook(list,channels=[]){
 }
 // One plain line for previews and notifications. Tables keep only their words.
 const flatRow=l=>l.includes('--')&&/^[\s|:-]+$/.test(l)?'':l.trim().startsWith('|')?l.split('|').map(c=>c.trim()).filter(Boolean).join(' '):l
-const cut=(s,n)=>s.length>n?s.slice(0,n).replace(/[\ud800-\udbff]$/,'').trimEnd()+'…':s
-export const oneLine=(text,n=90)=>cut(String(text??'').slice(0,4000).replace(/```[^\n]*\n?/g,' ').split('\n').map(flatRow).join('\n').replace(/\*\*|~~|`/g,'')
- .replace(/^[^\S\r\n\u2028\u2029]*(?:#{1,4} +|[>＞] ?|[-*+•] +(?:\[[ xX]\] +)?|\d{1,3}[.)、] +)/gm,'').replace(/\s+/g,' ').trim(),n)
+// The number counts Chinese characters, Latin letters take half the room.
+export const oneLine=(text,n=90)=>clip(String(text??'').slice(0,4000).replace(/```[^\n]*\n?/g,' ').split('\n').map(flatRow).join('\n').replace(/\*\*|~~|`/g,'')
+ .replace(/^[^\S\r\n\u2028\u2029]*(?:#{1,4} +|[>＞] ?|[-*+•] +(?:\[[ xX]\] +)?|\d{1,3}[.)、] +)/gm,'').replace(/\s+/g,' ').trim(),2*n)
 // A short message of nothing but emoji is shown larger.
 export const onlyEmoji=text=>text.length<=24&&/^(?:\s|\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u200d\ufe0f\u20e3]|\p{Emoji_Modifier})+$/u.test(text)&&/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(text)

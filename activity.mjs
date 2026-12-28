@@ -2,7 +2,7 @@
 // threads and exports. Messages stay the only shared record.
 const withdrawn=['[已撤回]','[资料已移除]']
 
-export function makeActivity({db,one,many,run,tx,now,integer,fail,str,byId,msg}){
+export function makeActivity({db,one,many,run,tx,now,integer,fail,str,byId,msg,say}){
  db.exec(`CREATE TABLE IF NOT EXISTS read_base(uid TEXT PRIMARY KEY,mid INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS read_marks(
    uid TEXT NOT NULL,channel TEXT NOT NULL,mid INTEGER NOT NULL,muted INTEGER NOT NULL DEFAULT 0,starred INTEGER NOT NULL DEFAULT 0,
@@ -104,7 +104,7 @@ export function makeActivity({db,one,many,run,tx,now,integer,fail,str,byId,msg})
   const closes=b.closes==null?null:integer(b.closes)
   if(closes!==null)fail(closes>now()+60000&&closes<now()+90*86400_000,'截止时间需在 90 天内')
   return tx(()=>{
-   const mid=Number(send(ch,me.id,'投票 · '+question+'\n'+options.map((v,i)=>(i+1)+'. '+v).join('\n')))
+   const mid=Number(send(ch,me.id,say`投票 · ${question}`+'\n'+options.map((v,i)=>(i+1)+'. '+v).join('\n')))
    run('INSERT INTO polls(mid,question,options,multi,hidden,closes) VALUES(?,?,?,?,?,?)',mid,question,JSON.stringify(options),Number(b.multi===true),Number(b.hidden===true),closes)
    return mid
   })
@@ -158,14 +158,15 @@ export function makeActivity({db,one,many,run,tx,now,integer,fail,str,byId,msg})
 
  // Exports hold what every member can already read. No credentials, sessions,
  // votes in hidden polls or unpublished drafts.
- const who=()=>new Map(many('SELECT id,name,kind FROM users').map(u=>[u.id,u.name+(u.kind==='bot'?'（AI）':'')]))
+ const who=()=>new Map(many('SELECT id,name,kind FROM users').map(u=>[u.id,u.kind==='bot'?say`${u.name}（AI）`:u.name]))
+ const shown={'[已撤回]':say`[已撤回]`,'[资料已移除]':say`[资料已移除]`}
  // Minutes east of UTC, chosen by the reader's browser and named in the header.
  function markdown(ch,east=0){
   const stamp=t=>new Date(t+east*60_000).toISOString().slice(0,16).replace('T',' '),h=Math.trunc(Math.abs(east)/60),m0=Math.abs(east)%60
   const zone='UTC'+(east?(east<0?'-':'+')+h+(m0?':'+String(m0).padStart(2,'0'):''):'')
-  const c=one('SELECT COALESCE(label,name) AS name,topic FROM channels WHERE id=?',ch),names=who(),out=['# '+c.name,'',c.topic||'','','导出于 '+stamp(now())+'，时间均为 '+zone,'']
+  const c=one('SELECT COALESCE(label,name) AS name,topic FROM channels WHERE id=?',ch),names=who(),out=['# '+c.name,'',c.topic||'','',say`导出于 ${stamp(now())}，时间均为 ${zone}`,'']
   for(const m of db.prepare('SELECT m.*,a.name AS asset FROM messages m LEFT JOIN assets a ON a.id=m.file WHERE m.channel=? ORDER BY m.id').iterate(ch)){
-   out.push('**'+(names.get(m.author)||'已移除成员')+'** · '+stamp(m.created)+' · #'+m.id+(m.reply?' · 回复 #'+m.reply:'')+(m.edited?' · 已编辑':''),'',m.text+(m.asset?'\n\n附件 '+m.asset:''),'')
+   out.push('**'+(names.get(m.author)||say`已移除成员`)+'** · '+stamp(m.created)+' · #'+m.id+(m.reply?say` · 回复 #${m.reply}`:'')+(m.edited?say` · 已编辑`:''),'',(shown[m.text]??m.text)+(m.asset?'\n\n'+say`附件 ${m.asset}`:''),'')
   }
   return {name:c.name+'.md',text:out.join('\n')}
  }

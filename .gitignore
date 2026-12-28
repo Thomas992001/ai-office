@@ -4,7 +4,7 @@
 !/.gitattributes
 !/*.md
 !/*.mjs
-!/start-here.txt
+!/start-here*.txt
 !/Open.cmd
 !/Stop.cmd
 !/Connect-All.cmd
@@ -20,7 +20,7 @@
 !/docs/
 !/docs/*.webp
 !/tests/
-!/tests/*.test.mjs
+!/tests/*.mjs
 
 !/Dockerfile
 !/.dockerignore

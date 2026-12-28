@@ -2,7 +2,7 @@
 // Pure local state. Nothing here opens a socket or contacts another service.
 import {createHash,createHmac,randomBytes,scrypt,scryptSync,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
-import {name} from './room.config.mjs'
+import {speak,told} from './words.mjs'
 
 const derive=promisify(scrypt)
 const minute=60_000,hour=60*minute,day=24*hour
@@ -88,16 +88,16 @@ export function oneTimeCode(secret,counter){
 }
 
 // A coarse label only. The raw user agent and the address are never stored.
-export function deviceLabel(agent=''){
+export function deviceLabel(agent='',say=speak('zh')){
  const pick=list=>list.find(([re])=>re.test(agent))?.[1]
- const app=pick([[/MicroMessenger/i,'微信'],[/Edg/i,'Edge'],[/OPR|Opera/i,'Opera'],[/SamsungBrowser/i,'三星浏览器'],
-  [/Firefox|FxiOS/i,'Firefox'],[/Chrome|CriOS/i,'Chrome'],[/Safari/i,'Safari']])||'浏览器'
+ const app=pick([[/MicroMessenger/i,say`微信`],[/Edg/i,'Edge'],[/OPR|Opera/i,'Opera'],[/SamsungBrowser/i,say`三星浏览器`],
+  [/Firefox|FxiOS/i,'Firefox'],[/Chrome|CriOS/i,'Chrome'],[/Safari/i,'Safari']])||say`浏览器`
  const os=pick([[/iPhone/i,'iPhone'],[/iPad/i,'iPad'],[/Android/i,'Android'],[/Windows/i,'Windows'],[/Mac OS/i,'Mac'],[/CrOS/i,'ChromeOS'],[/Linux/i,'Linux']])
  return os?app+' · '+os:app
 }
 
-const earlier='升级前的登录'
-export function makeAccounts({db,one,many,run,tx,token,now,fail,str,byId,nameOf,fresh=false}){
+export function makeAccounts({db,one,many,run,tx,token,now,fail,str,byId,nameOf,say,title,fresh=false}){
+ const earlier=say`升级前的登录`,labelOf=agent=>deviceLabel(agent,say)
  // Side tables only. An earlier release can still open this database.
  db.exec(`CREATE TABLE IF NOT EXISTS session_info(
    hash TEXT PRIMARY KEY,id TEXT NOT NULL UNIQUE,uid TEXT NOT NULL,label TEXT NOT NULL,created INTEGER NOT NULL,seen INTEGER NOT NULL);
@@ -107,8 +107,7 @@ export function makeAccounts({db,one,many,run,tx,token,now,fail,str,byId,nameOf,
    recovery TEXT NOT NULL DEFAULT '[]',created INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS resets(hash TEXT PRIMARY KEY,uid TEXT NOT NULL,expires INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS audit(
-   id INTEGER PRIMARY KEY AUTOINCREMENT,at INTEGER NOT NULL,kind TEXT NOT NULL,actor TEXT,target TEXT,note TEXT NOT NULL DEFAULT '');
-  CREATE TABLE IF NOT EXISTS room_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);`)
+   id INTEGER PRIMARY KEY AUTOINCREMENT,at INTEGER NOT NULL,kind TEXT NOT NULL,actor TEXT,target TEXT,note TEXT NOT NULL DEFAULT '');`)
  run("INSERT OR IGNORE INTO room_meta(key,value) VALUES('accounts_since',?)",String(fresh?0:now()))
  run(`INSERT OR IGNORE INTO session_info(hash,id,uid,label,created,seen)
    SELECT hash,lower(hex(randomblob(8))),uid,?,?,0 FROM sessions WHERE uid IS NOT NULL`,earlier,now())
@@ -125,10 +124,11 @@ export function makeAccounts({db,one,many,run,tx,token,now,fail,str,byId,nameOf,
  }
  // Tries that fail in a row share one line. Otherwise a stranger could push the
  // traces of a break-in out of the list with wrong passwords alone.
+ const times=(what,n)=>n<2?what:what?say`${what}，连续 ${n} 次`:say`连续 ${n} 次`
  function missed(uid,what=''){
-  const last=one('SELECT id,at,kind,note FROM audit WHERE target=? OR actor=? ORDER BY at DESC,id DESC LIMIT 1',uid,uid),m=/^(.*?)，?(?:连续 (\d+) 次)?$/.exec(last?.note||'')
-  if(last?.kind!=='login-failed'||m?.[1]!==what||now()-last.at>day)return log('login-failed',null,uid,what)
-  run('UPDATE audit SET at=?,note=? WHERE id=?',now(),(what&&what+'，')+'连续 '+(Number(m[2]||1)+1)+' 次',last.id)
+  const last=one('SELECT id,at,kind,note FROM audit WHERE target=? OR actor=? ORDER BY at DESC,id DESC LIMIT 1',uid,uid),n=Number(/\d+/.exec(last?.note||'')?.[0]||1)
+  if(last?.kind!=='login-failed'||last.note!==times(what,n)||now()-last.at>day)return log('login-failed',null,uid,what)
+  run('UPDATE audit SET at=?,note=? WHERE id=?',now(),times(what,n+1),last.id)
  }
 
  // Sign-in attempts. A stranger can use up the shared allowance, never the
@@ -156,16 +156,16 @@ export function makeAccounts({db,one,many,run,tx,token,now,fail,str,byId,nameOf,
    run('DELETE FROM sessions WHERE expires<?',t)
    run('DELETE FROM trusted_devices WHERE expires<?',t)
    run('INSERT INTO sessions(hash,uid,expires) VALUES(?,?,?)',sha(key),uid,t+14*day)
-   run('INSERT INTO session_info(hash,id,uid,label,created,seen) VALUES(?,?,?,?,?,?)',sha(key),handle(),uid,deviceLabel(agent),t,t)
+   run('INSERT INTO session_info(hash,id,uid,label,created,seen) VALUES(?,?,?,?,?,?)',sha(key),handle(),uid,labelOf(agent),t,t)
    run('INSERT INTO trusted_devices(hash,uid,expires) VALUES(?,?,?) ON CONFLICT(hash) DO UPDATE SET expires=excluded.expires',sha(mark),uid,t+180*day)
   })
   return {key,device:mark}
  }
  function touch(hash,uid,agent){
   const t=now()
-  if(!run('UPDATE session_info SET seen=?,label=CASE WHEN label=? THEN ? ELSE label END WHERE hash=? AND seen<?',t,earlier,deviceLabel(agent),hash,t-minute).changes&&
+  if(!run('UPDATE session_info SET seen=?,label=CASE WHEN label=? THEN ? ELSE label END WHERE hash=? AND seen<?',t,earlier,labelOf(agent),hash,t-minute).changes&&
     !one('SELECT 1 FROM session_info WHERE hash=?',hash))
-   run('INSERT OR IGNORE INTO session_info(hash,id,uid,label,created,seen) VALUES(?,?,?,?,?,?)',hash,handle(),uid,deviceLabel(agent),t,t)
+   run('INSERT OR IGNORE INTO session_info(hash,id,uid,label,created,seen) VALUES(?,?,?,?,?,?)',hash,handle(),uid,labelOf(agent),t,t)
  }
  function close(where,...args){
   run('DELETE FROM session_info WHERE hash IN (SELECT hash FROM sessions WHERE '+where+')',...args)
@@ -201,7 +201,7 @@ export function makeAccounts({db,one,many,run,tx,token,now,fail,str,byId,nameOf,
   if(i<0)return false
   left.splice(i,1)
   run('UPDATE second_factor SET recovery=? WHERE uid=?',JSON.stringify(left),row.uid)
-  log('recovery-used',row.uid,row.uid,'剩余 '+left.length+' 个')
+  log('recovery-used',row.uid,row.uid,say`剩余 ${left.length} 个`)
   return true
  }
  function second(uid,code){
@@ -210,7 +210,7 @@ export function makeAccounts({db,one,many,run,tx,token,now,fail,str,byId,nameOf,
   if(code==null||code==='')throw Object.assign(Error('请输入验证器里的 6 位验证码'),{status:403,need:'otp'})
   fail(limiter.take('otp:'+uid,6,1/30),'验证码尝试太频繁，请稍后再试',429)
   if(accept(row,code))return
-  missed(uid,'验证码不正确')
+  missed(uid,say`验证码不正确`)
   throw Object.assign(Error('验证码不正确或已使用'),{status:403,need:'otp'})
  }
  function recoveryCodes(uid){
@@ -222,7 +222,7 @@ export function makeAccounts({db,one,many,run,tx,token,now,fail,str,byId,nameOf,
  function newPassword(value,name,least=10){
   const pw=str(value,160)
   fail(pw===value,'口令首尾不能有空格')
-  fail(pw.length>=least,'登录口令至少 '+least+' 个字符')
+  fail(pw.length>=least,told`登录口令至少 ${least} 个字符`)
   fail(!weakPass(pw,name),'这个口令太容易猜到，请换一个')
   return pw
  }
@@ -282,7 +282,7 @@ export function makeAccounts({db,one,many,run,tx,token,now,fail,str,byId,nameOf,
   if(b.action==='sessions'){
    const closed=close('uid=? AND hash<>?',uid,current)
    run('DELETE FROM trusted_devices WHERE uid=?',uid)
-   if(closed)log('session-closed',uid,uid,closed+' 个')
+   if(closed)log('session-closed',uid,uid,say`${closed} 个`)
    return {closed}
   }
   if(b.action==='otp-start'){
@@ -290,7 +290,7 @@ export function makeAccounts({db,one,many,run,tx,token,now,fail,str,byId,nameOf,
    fail(!factor(uid),'两步验证已开启',409)
    const secret=base32(randomBytes(20))
    run('INSERT OR REPLACE INTO second_factor(uid,secret,active,counter,recovery,created) VALUES(?,?,0,0,?,?)',uid,secret,'[]',now())
-   return {secret,uri:'otpauth://totp/'+encodeURIComponent(name+':'+me.name)+'?secret='+secret+'&issuer='+encodeURIComponent(name)}
+   return {secret,uri:'otpauth://totp/'+encodeURIComponent(title+':'+me.name)+'?secret='+secret+'&issuer='+encodeURIComponent(title)}
   }
   if(b.action==='otp-confirm'){
    const row=one('SELECT * FROM second_factor WHERE uid=? AND active=0 AND created>?',uid,now()-15*minute)

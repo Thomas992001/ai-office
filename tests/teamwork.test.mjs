@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {makeTeamwork} from '../teamwork.mjs'
+import {speak} from '../words.mjs'
 
 function setup(t) {
   const db=new DatabaseSync(':memory:')
@@ -27,7 +28,7 @@ function setup(t) {
   const channel=key=>{fail(key===str(key)&&one('SELECT 1 FROM channels WHERE id=?',key),'not found',404);return key}
   const send=(ch,who,text)=>run('INSERT INTO messages(channel,author,text) VALUES(?,?,?)',ch,who,text).lastInsertRowid
   let n=0
-  const make=()=>tx(()=>makeTeamwork({db,tx,one,many,run,send,str,fail,byId,channel,nameOf:v=>str(v,26).normalize('NFKC'),
+  const make=()=>tx(()=>makeTeamwork({say:speak('zh'),db,tx,one,many,run,send,str,fail,byId,channel,nameOf:v=>str(v,26).normalize('NFKC'),
     id:()=>'c'+(++n),integer:Number,under:['ideas','library','progress'],now:()=>1000+(++n)}))
   return {api:make(),make,run,one,tx,owner:byId('owner'),sam:byId('sam'),min:byId('min'),a:byId('a'),b:byId('b')}
 }

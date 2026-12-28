@@ -6,12 +6,13 @@
 import {calledIn,limits as manners} from './asks.mjs'
 import {reasons} from './models.mjs'
 import {brief} from './public/work.js'
+import {told} from './words.mjs'
 
 // Request numbers in here never meet those of the channels.
 const base=1_000_000_000
 export const bounds={text:24000,crew:8,parts:6,calls:2,follow:6,open:48,posts:4000,past:24000,each:6000,pieces:36000}
 
-export function makeOwn({db,one,many,run,now,integer,fail,str,byId,models,asks,share}){
+export function makeOwn({db,one,many,run,now,integer,fail,str,byId,say,models,asks,share}){
  db.exec(`CREATE TABLE IF NOT EXISTS own_talks(
    id INTEGER PRIMARY KEY AUTOINCREMENT,owner TEXT NOT NULL,seat TEXT NOT NULL DEFAULT '',title TEXT NOT NULL DEFAULT '',
    created INTEGER NOT NULL,updated INTEGER NOT NULL,seen INTEGER NOT NULL DEFAULT 0,hidden INTEGER NOT NULL DEFAULT 0);
@@ -63,7 +64,7 @@ export function makeOwn({db,one,many,run,now,integer,fail,str,byId,models,asks,s
 
  // Every model of every own AI can sit at this table, each under its own name.
  function crew(me,list){
-  fail(Array.isArray(list)&&list.length>=1&&list.length<=bounds.crew,'请选 1 至 '+bounds.crew+' 个模型')
+  fail(Array.isArray(list)&&list.length>=1&&list.length<=bounds.crew,told`请选 1 至 ${bounds.crew} 个模型`)
   const out=[]
   for(const c of list){
    const b=c&&typeof c==='object'&&typeof c.bot==='string'&&byId(c.bot)
@@ -74,7 +75,7 @@ export function makeOwn({db,one,many,run,now,integer,fail,str,byId,models,asks,s
   }
   // Two clients may offer the same model.
   const twice=out.map(c=>c.name).filter((n,i,a)=>a.indexOf(n)!==i)
-  for(const c of out)if(twice.includes(c.name))c.name+='（'+byId(c.bot).name+'）'
+  for(const c of out)if(twice.includes(c.name))c.name=say`${c.name}（${byId(c.bot).name}）`
   return out
  }
  // Whom an AI could turn to: everyone at the table now, then earlier guests.
@@ -94,8 +95,8 @@ export function makeOwn({db,one,many,run,now,integer,fail,str,byId,models,asks,s
   if(t){run('UPDATE own_talks SET hidden=0 WHERE id=?',t.id);return t}
   return one('SELECT * FROM own_talks WHERE id=?',run('INSERT INTO own_talks(owner,seat,created,updated) VALUES(?,?,?,?)',me.id,other,now(),now()).lastInsertRowid)
  }
- const titled=(t,text)=>t.title||run('UPDATE own_talks SET title=? WHERE id=?',brief(text.split('\n').map(l=>l.replace(/^[\s#>*`-]+/,'').trim()).find(Boolean)||text).slice(0,60).toWellFormed(),t.id)
- function say(me,b){
+ const titled=(t,text)=>t.title||run('UPDATE own_talks SET title=? WHERE id=?',brief(text.split('\n').map(l=>l.replace(/^[\s#>*`-]+/,'').trim()).find(Boolean)||text,59).toWellFormed(),t.id)
+ function write(me,b){
   const text=str(b.text,bounds.text);fail(Buffer.byteLength(text)<=65536,'内容太长，请分几次发')
   roomy(me)
   const t=b.talk==null?begin(me,b.seat):at(me,b.talk)
@@ -112,12 +113,12 @@ export function makeOwn({db,one,many,run,now,integer,fail,str,byId,models,asks,s
  function visit(me,t,text){
   const b=byId(t.seat),boss=b&&byId(b.owner);fail(boss,'这个 AI 已经不在群里了',409)
   // Answers in here arrive unread, and a Dot knows a lot about its owner.
-  fail(b.provider!=='dot',b.name+' 是 '+boss.name+' 的 ChatGPT Dot，回答要主管先看过，请在讨论里 @ 它',409)
-  fail(text.length<=manners.text,'问别人的 AI 时，请把内容控制在 '+manners.text+' 字以内')
+  fail(b.provider!=='dot',told`${b.name} 是 ${boss.name} 的 ChatGPT Dot，回答要主管先看过，请在讨论里 @ 它`,409)
+  fail(text.length<=manners.text,told`问别人的 AI 时，请把内容控制在 ${manners.text} 字以内`)
   late()
   fail(one("SELECT COUNT(*) n FROM own_jobs WHERE talk=? AND status IN ('waiting','queued','working')",t.id).n<manners.waiting,'你还有几个问题没答完，先等一等',429)
   const verdict=asks.admit(b.id,me.id,text.length)
-  fail(verdict!=='closed',asks.alone(b.id)?b.name+' 用的是 '+boss.name+' 的个人套餐，只能由本人使用':boss.name+' 的 AI 暂时不接别人的问题',409)
+  fail(verdict!=='closed',asks.alone(b.id)?told`${b.name} 用的是 ${boss.name} 的个人套餐，只能由本人使用`:told`${boss.name} 的 AI 暂时不接别人的问题`,409)
   const id=post(t,{author:me.id,text,kind:'say'}),pick=models.pick(b.id)
   add(t,{root:id,source:id,bot:b.id,name:b.name,use:pick&&JSON.parse(pick),kind:'guest',...(verdict==='accepted'?{how:'rule'}:{status:'waiting'})})
   titled(t,text);touch(t)
@@ -141,7 +142,7 @@ export function makeOwn({db,one,many,run,now,integer,fail,str,byId,models,asks,s
    asks.setRule(j.bot,t.owner,'auto',daily)
   }
   run("UPDATE own_jobs SET status='queued',how=?,updated=?,decided=? WHERE id=?",always?'rule':'once',now(),now(),j.id)
-  touch(t);return {ok:true,...(always?{wider:byId(j.bot).name+'：'+byId(t.owner).name+' 每天 '+daily+' 次'}:{})}
+  touch(t);return {ok:true,...(always?{wider:say`${byId(j.bot).name}：${byId(t.owner).name} 每天 ${daily} 次`}:{})}
  }
 
  // Everybody reads what the others said and answers once more.
@@ -149,7 +150,7 @@ export function makeOwn({db,one,many,run,now,integer,fail,str,byId,models,asks,s
   roomy(me)
   const t=at(me,b.talk),to=crew(me,b.to);fail(!t.seat&&to.length>1,'至少要有两个模型才能互相看看')
   fail(one("SELECT COUNT(*) n FROM own_posts WHERE talk=? AND author!=?",t.id,me.id).n,'先问一个问题',409)
-  const id=post(t,{author:me.id,text:'互相看看',kind:'round',crew:to,once:true})
+  const id=post(t,{author:me.id,text:say`互相看看`,kind:'round',crew:to,once:true})
   for(const c of to)add(t,{...c,root:id,source:id,kind:'round'})
   touch(t);return {talk:t.id,post:id}
  }
@@ -202,7 +203,7 @@ export function makeOwn({db,one,many,run,now,integer,fail,str,byId,models,asks,s
   const text=str(b.text??p.text,24000);fail(Buffer.byteLength(text)<=65536,'内容太长')
   return {message:share(me,bot,b.channel,text,one('SELECT model FROM own_jobs WHERE id=?',p.job??0)?.model||''),shown:true}
  }
- const deeds={say,round,stop,again,remove,drop,share:out,allow:decide,refuse:decide,
+ const deeds={say:write,round,stop,again,remove,drop,share:out,allow:decide,refuse:decide,
   merge(me,b){const t=at(me,postOf(b.root).talk);roomy(me);fail(settle(integer(b.root),true),'还没有可以合成的部分',409);touch(t);return {ok:true}},
   rename(me,b){const t=at(me,b.talk);run('UPDATE own_talks SET title=? WHERE id=?',str(b.title,60),t.id);touched.add(me.id);return {ok:true}},
   seen(me,b){const t=at(me,b.talk);run('UPDATE own_talks SET seen=max(seen,?) WHERE id=?',integer(b.post),t.id);touched.add(me.id);return {ok:true}}}
@@ -213,7 +214,7 @@ export function makeOwn({db,one,many,run,now,integer,fail,str,byId,models,asks,s
  }
 
  // ---- What a client reads and hands in
- const author=(t,p)=>p.name||byId(p.author)?.name||'已离开的成员'
+ const author=(t,p)=>p.name||byId(p.author)?.name||say`已离开的成员`
  // Newest remarks first until the page is full, then in the order they were said.
  function past(t,test,...a){
   // The owner of the AI pays for every word somebody else has it read.
@@ -236,7 +237,7 @@ export function makeOwn({db,one,many,run,now,integer,fail,str,byId,models,asks,s
    // What the owner refused, or nobody answered, is not slipped in with the next question.
    context:t.seat?past(t,"id<? AND (author!=? OR id IN (SELECT source FROM own_jobs WHERE talk=own_posts.talk AND status='done'))",src.id,t.owner):
     j.kind==='call'?past(t,'id!=?',src.id):past(t,made?'id<=?':'id<?',src.id),contextMode:'own',...(j.pick?{use:JSON.parse(j.pick)}:{}),
-   text:j.kind==='round'?'请互相看看刚才各自的回答。':j.kind==='part'?[j.title,j.detail].filter(Boolean).join('\n\n'):made?root.text:src.text,people:[],root:true}
+   text:j.kind==='round'?say`请互相看看刚才各自的回答。`:j.kind==='part'?[j.title,j.detail].filter(Boolean).join('\n\n'):made?root.text:src.text,people:[],root:true}
  }
  // A question that is gone cannot be answered, and it must not hold up the rest.
  const there=' AND own_jobs.source IN (SELECT id FROM own_posts) AND own_jobs.root IN (SELECT id FROM own_posts)'

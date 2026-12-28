@@ -1,3 +1,4 @@
+import './zh.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
@@ -121,6 +122,16 @@ test('Whoever is called or answered hears about it once, even with the page clos
  await before(async()=>{const m=await say(owner,'@Kai 发错了',[kai.id]);await owner.post('message',{id:m.id,action:'delete'})});await calm(2)
  await kai.post('push',{action:'off'});assert.equal((await kai.get('push')).on,false)
  const k=service.got.length;await say(owner,'@Kai 还在吗',[kai.id]);await calm(k)
+})
+
+test('Each browser is told in the language of its page',async t=>{
+ const {owner,member,next,say}=await setup(t),kai=await member('Kai'),lu=await member('Lu')
+ const english=await kai.listen({lang:'en',quiet:true}),other=await lu.listen({lang:'xx'})
+ await say(owner,'@Kai @Lu 好',[kai.id,lu.id]);const both=[await next(1),await next(2)],of=b=>both.find(x=>x.to===b)
+ assert.deepEqual([of(english).title,of(english).body,of(english).lang],['Owner mentioned you','Open to read it','en'])
+ assert.equal(of(other).title,'Owner 提到了你','an unknown one means the language of the room');assert.match(of(other).lang,/^zh/)
+ // Somebody changes the page, and the next notice follows.
+ await kai.post('push',{action:'set',every:false,quiet:true,lang:'zh'});await say(owner,'@Kai 在吗',[kai.id]);assert.equal((await next(3)).body,'打开查看')
 })
 
 test('Everything, nothing but the fact, and quiet channels',async t=>{

@@ -1,5 +1,7 @@
+import {told} from './words.mjs'
+
 // Initialize after seeding, in the room's existing schema transaction.
-export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,channel,nameOf,send,under=[],isMeeting=()=>false,isLive=()=>false,borrow=()=>{},reworded=()=>{}}) {
+export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,channel,nameOf,send,say,under=[],isMeeting=()=>false,isLive=()=>false,borrow=()=>{},reworded=()=>{}}) {
   const column=(table,name,type)=>{
     if(many('PRAGMA table_info('+table+')').some(c=>c.name===name))return false
     db.exec('ALTER TABLE '+table+' ADD COLUMN '+name+' '+type)
@@ -73,7 +75,7 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
     const parent=optional(b.parent)
     if(parent!==null)project(parent)
     else fail(me.id==='owner','请由群主建立主频道',403)
-    const name=nameOf(b.name),topic=b.topic?str(b.topic,140):'团队共享频道'
+    const name=nameOf(b.name),topic=b.topic?str(b.topic,140):say`团队共享频道`
     return tx(()=>{
       fail(!lookup(parent,name),'本项目中已有同名频道',409)
       return {id:insertChannel(parent,name,topic,me.id)}
@@ -115,7 +117,7 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
   // the page can show the task as it stands now.
   function announce(ch,from,task,text,who,reply=null) {
     const to=who&&who!==from&&byId(who)
-    const mid=send(ch,from,text+(to?' · 交给 @'+to.name:''),{mentions:to?[who]:[],reply})
+    const mid=send(ch,from,text+(to?say` · 交给 @${to.name}`:''),{mentions:to?[who]:[],reply})
     run('INSERT INTO task_posts(mid,task) VALUES(?,?)',mid,task)
     return mid
   }
@@ -123,11 +125,12 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
   function described(before,after) {
     const box=/^(.*\[)([ xX])(\] +)(.*)$/s,a=before.split('\n'),b=after.split('\n'),n=a.findIndex((l,i)=>l!==b[i])
     const from=a.length===b.length&&n>=0&&box.exec(a[n]),to=from&&box.exec(b[n])
-    if(!to||to[1]!==from[1]||to[4]!==from[4]||a.some((l,i)=>i!==n&&l!==b[i]))return '更新了说明'
-    return (to[2]===' '?'重新打开':'完成')+'清单项“'+to[4].slice(0,80)+'”'
+    if(!to||to[1]!==from[1]||to[4]!==from[4]||a.some((l,i)=>i!==n&&l!==b[i]))return say`更新了说明`
+    const item=to[4].slice(0,80)
+    return to[2]===' '?say`重新打开清单项“${item}”`:say`完成清单项“${item}”`
   }
   const insertTask=(...a)=>addTask(...a).id
-  function quietTask(author,ch,title,assignee,reviewer,bot,{due=null,priority=0,detail='',note='创建了任务'}={}) {
+  function quietTask(author,ch,title,assignee,reviewer,bot,{due=null,priority=0,detail='',note=say`创建了任务`}={}) {
     writable(ch);room(author,detail)
     const stamp=now()
     const n=run(`INSERT INTO tasks(channel,author,title,status,assignee,created,reviewer,bot,updated,due,priority,detail)
@@ -138,7 +141,7 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
   // `to` names someone in the announcement who is not in charge yet.
   function addTask(author,ch,title,assignee,reviewer,bot,{tell=false,to=null,reply=null,...more}={}) {
     const n=quietTask(author,ch,title,assignee,reviewer,bot,more)
-    return {id:n,post:announce(ch,author,n,'新任务 #'+n+' · '+title,to||(tell&&assignee),reply)}
+    return {id:n,post:announce(ch,author,n,say`新任务 #${n} · ${title}`,to||(tell&&assignee),reply)}
   }
   // Work given in passing. The message stays as it was written, and each of the
   // sender's own AIs named in it gets a task that says what it is doing. A reply
@@ -153,15 +156,15 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
     for(const b of bots){
       const old=before.find(t=>t.bot===b.id),t=old||(carry?.bot===b.id?carry:null)
       if(!t){
-        const detail='来自 #'+m.id
+        const detail=say`来自 #${m.id}`
         if(crowded(m.author,detail))continue
-        const n=quietTask(m.author,m.channel,title,m.author,m.author,b.id,{detail,note:'在 #'+m.id+' 里派给 '+b.name})
+        const n=quietTask(m.author,m.channel,title,m.author,m.author,b.id,{detail,note:say`在 #${m.id} 里派给 ${b.name}`})
         run('INSERT INTO task_words(mid,task) VALUES(?,?)',m.id,n);out.set(b.id,n);continue
       }
       if(!old)run('INSERT INTO task_words(mid,task,was) VALUES(?,?,?) ON CONFLICT(mid,task) DO UPDATE SET gone=0',m.id,t.id,t.status)
       const renamed=old&&t.was===null&&t.title!==title
       if(renamed)run('UPDATE tasks SET title=? WHERE id=?',title,t.id)
-      if(renamed||t.status==='done')log(t.id,m.author,[renamed&&'把标题改为“'+title+'”',t.status==='done'&&'在 #'+m.id+' 里让 '+b.name+' 接着做'].filter(Boolean).join('，'))
+      if(renamed||t.status==='done')log(t.id,m.author,listing([renamed&&say`把标题改为“${title}”`,t.status==='done'&&say`在 #${m.id} 里让 ${b.name} 接着做`]))
       out.set(b.id,t.id)
     }
     for(const t of before)if(![...out.values()].includes(t.id))unsay(m,t)
@@ -173,7 +176,7 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
     if(t.status==='done')return
     if(t.was===null){
       run("UPDATE tasks SET removed=?,status='done',updated=? WHERE id=?",now(),now(),t.id)
-      return log(t.id,m.author,'撤回了派活')
+      return log(t.id,m.author,say`撤回了派活`)
     }
     run("UPDATE tasks SET status=?,progress='',updated=? WHERE id=?",t.was,now(),t.id)
   }
@@ -183,14 +186,14 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
   // all there is to accept.
   function finish(id,me) {
     if(!one('SELECT 1 FROM task_words WHERE task=? AND gone=0',id))return false
-    if(run("UPDATE tasks SET status='done',progress='',updated=? WHERE id=? AND status!='done'",now(),id).changes)log(id,me.id,'看过结果并发布，完成了')
+    if(run("UPDATE tasks SET status='done',progress='',updated=? WHERE id=? AND status!='done'",now(),id).changes)log(id,me.id,say`看过结果并发布，完成了`)
     return true
   }
   // An AI hands work to a colleague in its own message. The same open title in
   // the same channel is the same task, so a repeated line adds nothing.
   function handTask(author,m,title,user,detail='') {
     if(one("SELECT 1 FROM tasks WHERE channel=? AND title=? COLLATE NOCASE AND status!='done' AND removed=0",m.channel,title))return null
-    const person=user.kind==='human'?user.id:null,note=(detail&&detail+'\n\n')+'来自 #'+m.id
+    const person=user.kind==='human'?user.id:null,note=(detail&&detail+'\n\n')+say`来自 #${m.id}`
     if(crowded(author.id,note))return null
     return addTask(author.id,m.channel,title,person,person??author.owner,null,{to:user.id,reply:m.id,detail:note})
   }
@@ -198,7 +201,7 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
   function entrust(id,bot) {
     const t=one('SELECT author,assignee,reviewer FROM tasks WHERE id=?',id)
     run("UPDATE tasks SET bot=?,reviewer=?,assignee=?,progress='已请求，等待 AI 接单',updated=? WHERE id=?",bot.id,bot.owner,t.author===bot.owner&&t.assignee||bot.owner,now(),id)
-    log(id,bot.owner,'让 '+bot.name+' 接手')
+    log(id,bot.owner,say`让 ${bot.name} 接手`)
     return {owner:bot.owner,assignee:t.assignee,reviewer:t.reviewer}
   }
   // Undone before the AI read it. Whoever was named since then stays.
@@ -209,7 +212,8 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
   // Ticking a box is progress, not a different task.
   const wording=t=>t.title+'\n'+t.detail.replace(/^([^\S\r\n\u2028\u2029]*[-*+] +\[)[xX]\]/gm,'$1 ]')
   const lead=t=>{const a=byId(t.author);return a?.kind==='bot'?a.owner:t.author}
-  const states={todo:'待开始',doing:'进行中',done:'已完成'},levels=['普通','低','中','高']
+  const states={todo:say`待开始`,doing:say`进行中`,done:say`已完成`},levels=[say`普通`,say`低`,say`中`,say`高`],former=say`已移除成员`
+  const listing=notes=>notes.filter(Boolean).join(say`，`)
   function dueDate(v) {
     if(optional(v)===null)return null
     fail(typeof v==='string'&&/^20\d\d-\d\d-\d\d$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().startsWith(v),'截止日期无效')
@@ -227,7 +231,7 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
   // task to that person, who decides whether the AI does it.
   function staff(me,id) {
     const seat=member(id,'bot'),boss=byId(seat.owner)?.name
-    fail(seat.owner===me.id,seat.name+' 只听 '+boss+' 派活。可以直接问它问题，或者把任务交给 '+boss,403)
+    fail(seat.owner===me.id,told`${seat.name} 只听 ${boss} 派活。可以直接问它问题，或者把任务交给 ${boss}`,403)
     return seat
   }
   function task(me,b) {
@@ -249,7 +253,7 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
       const extra={...details(b),tell:true},other=assigned&&assigned!==me.id
       return tx(()=>{
         const t=addTask(me.id,ch,title,assigned??(bot?reviewer:null),reviewer,bot,{...extra,to:other?null:helper?.id})
-        if(helper)borrow(other?announce(ch,me.id,t.id,'任务 #'+t.id+' · '+title,helper.id):t.post,helper.id,t.id)
+        if(helper)borrow(other?announce(ch,me.id,t.id,say`任务 #${t.id} · ${title}`,helper.id):t.post,helper.id,t.id)
         return {id:t.id}
       })
     }
@@ -262,7 +266,7 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
       return tx(()=>{
         // Finish the row as well, so an earlier release never revives it.
         run("UPDATE tasks SET removed=?,status='done',updated=? WHERE id=?",now(),now(),t.id)
-        log(t.id,me.id,'移除了任务')
+        log(t.id,me.id,say`移除了任务`)
         return {ok:true}
       })
     }
@@ -302,23 +306,23 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
     const progress=Object.hasOwn(b,'progress')?(b.progress===''?'':str(b.progress,500)):t.progress
     const next={title,due:t.due,priority:t.priority,detail:t.detail,...extra}
     const notes=[]
-    if(status!==t.status)notes.push('把状态改为'+states[status])
-    if(assignee!==t.assignee)notes.push(claim&&assignee===me.id?'认领了任务':assignee?'把负责人改为 '+(byId(assignee)?.name||'已移除成员'):'放回了待认领')
-    if(reviewer!==t.reviewer)notes.push('改由 '+(byId(reviewer)?.name||'已移除成员')+' 把关')
-    if(bot!==t.bot)notes.push(bot?'交给 '+byId(bot).name+' 协助':'取消了 AI 协助')
-    if(next.title!==t.title)notes.push('把标题改为“'+next.title+'”')
-    if(next.due!==t.due)notes.push(next.due?'把截止日期改为 '+next.due:'取消了截止日期')
-    if(next.priority!==t.priority)notes.push('把优先级改为'+levels[next.priority])
+    if(status!==t.status)notes.push(say`把状态改为${states[status]}`)
+    if(assignee!==t.assignee)notes.push(claim&&assignee===me.id?say`认领了任务`:assignee?say`把负责人改为 ${byId(assignee)?.name||former}`:say`放回了待认领`)
+    if(reviewer!==t.reviewer)notes.push(say`改由 ${byId(reviewer)?.name||former} 把关`)
+    if(bot!==t.bot)notes.push(bot?say`交给 ${byId(bot).name} 协助`:say`取消了 AI 协助`)
+    if(next.title!==t.title)notes.push(say`把标题改为“${next.title}”`)
+    if(next.due!==t.due)notes.push(next.due?say`把截止日期改为 ${next.due}`:say`取消了截止日期`)
+    if(next.priority!==t.priority)notes.push(say`把优先级改为${levels[next.priority]}`)
     if(next.detail!==t.detail)notes.push(described(t.detail,next.detail))
-    if(progress!==t.progress&&progress)notes.push('进度 '+progress)
+    if(progress!==t.progress&&progress)notes.push(say`进度 ${progress}`)
     if(next.detail.length>t.detail.length)room(t.author,next.detail,t.id)
     return tx(()=>{
       run('UPDATE tasks SET status=?,assignee=?,reviewer=?,bot=?,updated=?,progress=?,title=?,due=?,priority=?,detail=? WHERE id=?',
         status,assignee,reviewer,bot,now(),progress,next.title,next.due,next.priority,next.detail,t.id)
-      if(notes.length)log(t.id,me.id,notes.join('，').slice(0,600))
+      if(notes.length)log(t.id,me.id,listing(notes).slice(0,600))
       if(wording(next)!==wording(t))reworded(t.id,me)
       if(handing&&assignee&&assignee!==t.assignee&&assignee!==me.id&&!one('SELECT archived FROM channels WHERE id=?',t.channel)?.archived)
-        announce(t.channel,me.id,t.id,'任务 #'+t.id+' · '+next.title,assignee)
+        announce(t.channel,me.id,t.id,say`任务 #${t.id} · ${next.title}`,assignee)
       return {ok:true}
     })
   }
@@ -348,9 +352,9 @@ export function makeTeamwork({db,one,many,run,tx,now,id,integer,fail,str,byId,ch
     human(me)
     member(typeof bot==='string'?bot:bot?.id,'bot')
     return validatePlan(channelId,plan).map(row=>{
-      const child=lookup(channelId,row.name)?.id??insertChannel(channelId,row.name,'项目分工与进度')
+      const child=lookup(channelId,row.name)?.id??insertChannel(channelId,row.name,say`项目分工与进度`)
       const id=insertTask(me.id,child,row.title,row.reviewer,row.reviewer,row.bot)
-      log(id,typeof bot==='string'?bot:bot.id,'拟了这份分工')
+      log(id,typeof bot==='string'?bot:bot.id,say`拟了这份分工`)
       return {channel:child,id}
     })
   }

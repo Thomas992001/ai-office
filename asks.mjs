@@ -5,6 +5,7 @@
 // owner's own job. Older clients and every ownership check keep working as is.
 import {createHash} from 'node:crypto'
 import {brief} from './public/work.js'
+import {told} from './words.mjs'
 
 const day=86400_000
 export const limits={text:4000,waiting:3,open:12,chain:8,talk:5,most:50,call:3,tasks:6,age:3*day}
@@ -43,7 +44,7 @@ export function calledIn(text,users){
  return {called:[...called],tasks:tasks.map(({user,title,notes})=>({user,title,detail:notes.join('\n').slice(0,1500).toWellFormed()}))}
 }
 
-export function makeAsks({db,one,many,run,now,integer,fail,byId,msg,writable,roomy,enqueue,excerpts,cancelJob,entrust,release,aside=()=>0}){
+export function makeAsks({db,one,many,run,now,integer,fail,byId,msg,say,writable,roomy,enqueue,excerpts,cancelJob,entrust,release,aside=()=>0}){
  db.exec(`CREATE TABLE IF NOT EXISTS ai_asks(
    id INTEGER PRIMARY KEY AUTOINCREMENT,bot TEXT NOT NULL,asker TEXT NOT NULL,
    sponsor TEXT NOT NULL,backer TEXT NOT NULL,origin TEXT NOT NULL,
@@ -135,8 +136,8 @@ export function makeAsks({db,one,many,run,now,integer,fail,byId,msg,writable,roo
    const calm=open.length<limits.open&&open.filter(a=>a.bot===b.id).length<limits.waiting
    // Words an AI already published stay. Only the extra request is left out.
    if(!human&&!calm)return null
-   fail(calm,'你还有几个请求在等 '+byId(b.owner).name+' 回复，先等一等',429)
-   fail(!human||m.text.length<=limits.text,'请别人的 AI 帮忙时，请把内容控制在 '+limits.text+' 字以内')
+   fail(calm,told`你还有几个请求在等 ${byId(b.owner).name} 回复，先等一等`,429)
+   fail(!human||m.text.length<=limits.text,told`请别人的 AI 帮忙时，请把内容控制在 ${limits.text} 字以内`)
   }
   const [status,how]=decide(b,who,m,t.root,weight(m,scope,task),task)
   const row={bot:b.id,sponsor,backer:t.by,source,scope,task,root:t.root}
@@ -177,7 +178,7 @@ export function makeAsks({db,one,many,run,now,integer,fail,byId,msg,writable,roo
  function setRule(bot,uid,mode,daily){
   fail(['ask','auto','block'].includes(mode),'规则无效')
   if(mode==='ask')return run('DELETE FROM ai_rules WHERE bot=? AND uid=?',bot,uid)
-  if(mode==='auto')fail(Number.isInteger(daily)&&daily>=1&&daily<=limits.most,'每天次数请填 1 至 '+limits.most)
+  if(mode==='auto')fail(Number.isInteger(daily)&&daily>=1&&daily<=limits.most,told`每天次数请填 1 至 ${limits.most}`)
   run('INSERT OR REPLACE INTO ai_rules(bot,uid,mode,daily) VALUES(?,?,?,?)',bot,uid,mode,mode==='auto'?daily:0)
  }
  const unwish=task=>task&&run("UPDATE tasks SET progress='',updated=? WHERE id=? AND progress=?",now(),task,wish)
@@ -197,17 +198,17 @@ export function makeAsks({db,one,many,run,now,integer,fail,byId,msg,writable,roo
  }
  // Whatever lets others use an AI without asking comes back as `wider`, for the
  // owner's own account history.
- const opened=(bot,uid,daily)=>byId(bot).name+'：'+byId(uid).name+' 每天 '+daily+' 次'
+ const opened=(bot,uid,daily)=>say`${byId(bot).name}：${byId(uid).name} 每天 ${daily} 次`
  function manage(me,b){
   fail(me.kind==='human','仅限真人成员操作',403)
   if(b.action==='manners'){
    const bot=owned(me,b.bot).id,w={...manners(bot)}
    if(Object.hasOwn(b,'paused')){fail(typeof b.paused==='boolean');w.paused=Number(b.paused)}
-   if(Object.hasOwn(b,'total')){fail(Number.isInteger(b.total)&&b.total>=1&&b.total<=limits.most,'每天次数请填 1 至 '+limits.most);w.total=b.total}
+   if(Object.hasOwn(b,'total')){fail(Number.isInteger(b.total)&&b.total>=1&&b.total<=limits.most,told`每天次数请填 1 至 ${limits.most}`);w.total=b.total}
    if(Object.hasOwn(b,'publish')){fail(['review','direct'].includes(b.publish));w.publish=b.publish}
    const before=manners(bot).publish
    run('INSERT OR REPLACE INTO ai_manners(bot,paused,total,publish) VALUES(?,?,?,?)',bot,w.paused,w.total,w.publish)
-   return {ok:true,...(w.publish==='direct'&&before!=='direct'?{wider:byId(bot).name+'：'+(byId(bot).provider==='dot'?'你单独问的问题，回答直接发布':'替别人写的回复直接发布')}:{})}
+   return {ok:true,...(w.publish==='direct'&&before!=='direct'?{wider:byId(bot).provider==='dot'?say`${byId(bot).name}：你单独问的问题，回答直接发布`:say`${byId(bot).name}：替别人写的回复直接发布`}:{})}
   }
   if(b.action==='rule'){
    const bot=owned(me,b.bot).id,who=byId(b.uid)

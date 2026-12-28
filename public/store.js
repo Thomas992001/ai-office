@@ -1,7 +1,8 @@
 // The room as this browser knows it. Views read from here and never fetch
 // state on their own, so one server signal leads to one redraw.
-import {debounce,keep,clamp,dayKey} from './util.js'
+import {tr,debounce,keep,clamp,dayKey} from './util.js'
 import {nameBook} from './markdown.js'
+import {lang,marks} from './lang.js'
 import {lookAt,readLook} from './art.js'
 
 export const S={ready:false,linked:true,typing:new Map(),drafts:new Map(),users:[],channels:[],jobs:[],tasks:[],meetings:[],files:[],links:[],citations:[],saved:[],asks:[],votes:[],reach:{},manners:{},models:{},reads:{},previews:{},own:{fresh:0,busy:[],asked:[]}}
@@ -12,12 +13,12 @@ export const emit=(name,...a)=>{for(const fn of listeners.get(name)||[])fn(...a)
 export async function api(path,body){
  let r
  const blob=body instanceof Blob
- try{r=await fetch('/api/'+path,{method:body===undefined?'GET':'POST',headers:{'X-Room':'1',...(body===undefined?{}:{'Content-Type':blob?'application/octet-stream':'application/json'})},body:blob?body:body===undefined?undefined:JSON.stringify(body)})}
- catch{throw Object.assign(Error('网络没有连上，请检查后重试'),{offline:true})}
+ try{r=await fetch('/api/'+path,{method:body===undefined?'GET':'POST',headers:{'X-Room':'1','Accept-Language':lang,...(body===undefined?{}:{'Content-Type':blob?'application/octet-stream':'application/json'})},body:blob?body:body===undefined?undefined:JSON.stringify(body)})}
+ catch{throw Object.assign(Error(tr`网络没有连上，请检查后重试`),{offline:true})}
  const data=await r.json().catch(()=>({}))
  if(!r.ok){
   if(r.status===401&&S.ready){S.ready=false;emit('signedout')}
-  throw Object.assign(Error(data.error||'服务暂不可用，请稍后重试'),{status:r.status,need:data.need})
+  throw Object.assign(Error(data.error||tr`服务暂不可用，请稍后重试`),{status:r.status,need:data.need})
  }
  return data
 }
@@ -26,21 +27,21 @@ export function upload({channel,file,name,quiet,progress}){
  return new Promise((done,no)=>{
   const x=new XMLHttpRequest(),q=new URLSearchParams({channel,name})
   if(quiet)q.set('quiet','1')
-  x.open('POST','/api/files?'+q);x.setRequestHeader('X-Room','1');x.setRequestHeader('Content-Type','application/octet-stream')
+  x.open('POST','/api/files?'+q);x.setRequestHeader('X-Room','1');x.setRequestHeader('Accept-Language',lang);x.setRequestHeader('Content-Type','application/octet-stream')
   x.upload.onprogress=e=>e.lengthComputable&&progress?.(e.loaded/e.total)
   x.onload=()=>{
    let d={};try{d=JSON.parse(x.responseText)}catch{}
-   x.status===200?done(d.file):no(Object.assign(Error(d.error||'上传失败'),{status:x.status}))
+   x.status===200?done(d.file):no(Object.assign(Error(d.error||tr`上传失败`),{status:x.status}))
   }
-  x.onerror=()=>no(Object.assign(Error('上传中断，请检查网络'),{offline:true}));x.send(file)
+  x.onerror=()=>no(Object.assign(Error(tr`上传中断，请检查网络`),{offline:true}));x.send(file)
  })
 }
 
-const gone={name:'已移除成员',kind:'human',active:0,seen:0}
+const gone={name:tr`已移除成员`,kind:'human',active:0,seen:0}
 export const user=id=>S.byUser?.get(id)||{id,...gone}
 export const channel=id=>S.byChannel?.get(id)
 export const rootOf=id=>{const c=channel(id);return c?.parent?channel(c.parent)||c:c}
-export const pathOf=id=>{const c=channel(id);return c?(c.parent?(channel(c.parent)?.name||'')+' / ':'')+c.name:'已失效的频道'}
+export const pathOf=id=>{const c=channel(id);return c?(c.parent?(channel(c.parent)?.name||'')+' / ':'')+c.name:tr`已失效的频道`}
 export const admin=()=>S.me==='owner'
 export const people=()=>S.users.filter(u=>u.active&&u.kind==='human')
 export const bots=()=>S.users.filter(u=>u.active&&u.kind==='bot')
@@ -57,8 +58,8 @@ export const isDot=u=>u?.provider==='dot'
 export const working=u=>!!(u.active&&u.paired&&(isDot(u)?u.wakes:recent(u.workerAt,90000)))
 export const modelOf=u=>working(u)&&recent(u.modelAt,90000)&&u.model?u.model:''
 export const present=u=>u.kind==='bot'?working(u):u.id===S.me||!!u.online||recent(u.seen,60000)
-export const presence=u=>!u.active?'已停用':u.kind==='bot'?(!u.paired?'未连接':working(u)?isDot(u)?'可以叫它':'在线接单':isDot(u)?'已连接，还没开始听':'已配对，客户端未运行'):present(u)?'在线':u.seen?'最近活跃 '+lastSeen(u.seen):'未登录过'
-function lastSeen(t){const m=Math.floor((Date.now()-t)/60000);return m<60?Math.max(1,m)+' 分钟前':m<1440?Math.floor(m/60)+' 小时前':Math.floor(m/1440)+' 天前'}
+export const presence=u=>!u.active?tr`已停用`:u.kind==='bot'?(!u.paired?tr`未连接`:working(u)?isDot(u)?tr`可以叫它`:tr`在线接单`:isDot(u)?tr`已连接，还没开始听`:tr`已配对，客户端未运行`):present(u)?tr`在线`:u.seen?tr`最近活跃 ${lastSeen(u.seen)}`:tr`未登录过`
+function lastSeen(t){const m=Math.floor((Date.now()-t)/60000);return m<60?tr`${Math.max(1,m)} 分钟前`:m<1440?tr`${Math.floor(m/60)} 小时前`:tr`${Math.floor(m/1440)} 天前`}
 export const file=id=>S.byFile?.get(Number(id))
 export const link=id=>S.links.find(l=>l.id===Number(id))
 export const library=()=>[...S.files,...S.links].sort((a,b)=>b.created-a.created)
@@ -95,7 +96,7 @@ export function mood(b){
 // Finished work since a moment: tasks by whoever did them, answers by their AI.
 export function finished(since){
  const done=S.tasks.filter(t=>t.status==='done'&&t.updated>=since).map(t=>({at:t.updated,by:t.bot||t.assignee||t.reviewer||t.author,text:t.title,task:t.id}))
- const said=S.jobs.filter(j=>j.status==='published'&&j.result&&!j.task&&j.updated>=since).map(j=>({at:j.updated,by:j.bot,text:j.mode==='plan'?'拆好了一个项目':'回答了 '+user(S.asks.find(a=>a.job===j.id)?.asker||j.author).name,mid:j.result}))
+ const said=S.jobs.filter(j=>j.status==='published'&&j.result&&!j.task&&j.updated>=since).map(j=>({at:j.updated,by:j.bot,text:j.mode==='plan'?tr`拆好了一个项目`:tr`回答了 ${user(S.asks.find(a=>a.job===j.id)?.asker||j.author).name}`,mid:j.result}))
  return [...done,...said].sort((a,b)=>a.at-b.at)
 }
 // Midnight, some days back.
@@ -107,7 +108,7 @@ function take(d){
  S.byUser=new Map(S.users.map(u=>[u.id,u]));S.byChannel=new Map(S.channels.map(c=>[c.id,c]));S.byFile=new Map(S.files.map(f=>[f.id,f]))
  const kinds=S.users.filter(u=>u.active&&u.kind!=='system').map(u=>({name:u.name,kind:u.id===S.me?'me':u.kind}))
  S.looks=new Map(S.users.filter(u=>u.kind==='human').map((u,i)=>[u.id,readLook(u.look)||lookAt(i)]))
- S.names=nameBook([...kinds,{name:'所有人',kind:'me'}],[...S.channels].sort((a,b)=>!!a.archived-!!b.archived))
+ S.names=nameBook([...kinds,...marks.all.map(name=>({name,kind:'me'}))],[...S.channels].sort((a,b)=>!!a.archived-!!b.archived))
 }
 
 // The open conversation, one gap-free window of messages.

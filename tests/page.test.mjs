@@ -5,6 +5,7 @@ import {html,raw,esc} from '../public/util.js'
 import {markdown,nameBook,oneLine,onlyEmoji,tick} from '../public/markdown.js'
 import {matrix,correction,formatBits,versionBits} from '../public/qr.js'
 import {front,inside} from '../pack.mjs'
+import {languages} from '../public/lang.js'
 
 const md=(s,o={refs:true})=>String(markdown(s,o))
 
@@ -43,7 +44,9 @@ test('Markdown keeps the shapes people and AI clients write',()=>{
  const names=nameBook([{name:'Kai',kind:'human'},{name:'Kai 2',kind:'me'}])
  assert.equal(md('@Kai 2 和 @Kai，@Kaiser',{names}),'<p><span class="mention me">@Kai 2</span> 和 <span class="mention">@Kai</span>，@Kaiser</p>')
  assert.equal(oneLine('**粗** `a_b`\n- #12 一项'),'粗 a_b #12 一项')
- assert.deepEqual([oneLine('一二三四五',3),oneLine('一二三',3),oneLine('一二🦊',3)],['一二三…','一二三','一二…'])
+ assert.deepEqual([oneLine('一二三四五',3),oneLine('一二三',3),oneLine('一二🦊',3),oneLine('一二三🦊',3)],['一二三…','一二三','一二🦊','一二三…'])
+ // A Latin letter takes half the room, and no word is cut in two.
+ assert.deepEqual([oneLine('Compare the two forms',11),oneLine('Compare the two forms',9),oneLine('把 Codex 的回答整理一下',3),oneLine('a'.repeat(60),20)],['Compare the two forms','Compare the two…','把…','a'.repeat(40)+'…'])
  assert.equal(oneLine('结果：\n\n| 来源 | 差值 |\n|:--|--:|\n| 海报 | +18.7 |\n- [x] 完成'),'结果： 来源 差值 海报 +18.7 完成')
  assert.equal(oneLine('\n\n  ## 标题\r\n\r\n\t> 引用\n   1. 第一'),'标题 引用 第一')
  // The server shortens every call as well, so no text may keep it busy.
@@ -111,8 +114,10 @@ test('the container receives every file the hosted room loads',()=>{
   need.add(f);for(const [,m] of read(f).matchAll(/(?:from\s*|import\s*\(?\s*)['"]\.\/([\w-]+\.mjs)['"]/g))walk(m)
  }
  walk('host.mjs')
- // What members download is read from the disk, no import names it.
- for(const f of [...Object.values(front),...inside])need.add(f)
+ // What members download is read from the disk, and words by the name of their
+ // language. No import names them.
+ const words=Object.keys(languages).filter(l=>l!=='zh').flatMap(l=>['server.'+l+'.mjs','client.'+l+'.mjs','WELCOME.'+l+'.md'])
+ for(const f of ['WELCOME.md',...words,...Object.values(front).flatMap(Object.values),...inside])if(!f.startsWith('public/'))need.add(f)
  const copied=read('Dockerfile'),allowed=read('.dockerignore').split(/\r?\n/)
  for(const f of need){assert.ok(copied.includes(f),f+' is missing in the Dockerfile');assert.ok(allowed.includes('!'+f)||allowed.includes('!/'+f),f+' is ignored by Docker')}
  assert.match(copied,/^COPY public\/ /m)

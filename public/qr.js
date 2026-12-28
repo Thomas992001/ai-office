@@ -1,5 +1,7 @@
 // QR codes made in the page, so an invitation never visits an outside service.
 // ISO/IEC 18004, byte mode, error correction level M, versions 1 to 20.
+import {tr} from './util.js'
+
 const perBlock=[0,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26]
 const blocksFor=[0,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16]
 function modules(v){
@@ -62,7 +64,7 @@ function penalty(m){
 export function matrix(text){
  const bytes=new TextEncoder().encode(text);let v=1
  while(v<21&&capacity(v)*8<bytes.length*8+4+(v<10?8:16))v++
- if(v>20)throw Error('内容太长，无法生成二维码')
+ if(v>20)throw Error(tr`内容太长，无法生成二维码`)
  const n=v*4+17,grid=Array.from({length:n},()=>new Array(n).fill(0)),fixed=grid.map(r=>r.map(()=>false))
  const set=(x,y,d)=>{if(x>=0&&y>=0&&x<n&&y<n){grid[y][x]=d?1:0;fixed[y][x]=true}}
  for(let i=0;i<n;i++){set(6,i,i%2===0);set(i,6,i%2===0)}

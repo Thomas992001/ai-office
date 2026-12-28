@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { crc32, inflateRawSync } from 'node:zlib';
+import { told } from './words.mjs';
 
 // Uploaded bytes only. Nothing here opens a path, fetches a URL or runs a file.
 // The caller authorizes each operation and treats readText as untrusted user data.
@@ -22,8 +23,8 @@ const INLINE = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: '
 
 class FileError extends Error {
   constructor(code, status, message) {
-    super(message);
-    Object.assign(this, { code, status, statusCode: status });
+    super(String(message));
+    Object.assign(this, { code, status, statusCode: status, told: message });
   }
 }
 function reject(code, status, message) { throw new FileError(code, status, message); }
@@ -199,7 +200,7 @@ export const makeFiles = protect(function makeFiles(db, {maxTotalBytes = MAX_TOT
       try {
         const { version } = bump.get(digest(JSON.stringify([channel, key])));
         if (quota.get().used + bytes.length > maxTotalBytes)
-          reject('FILE_QUOTA', 413, '共享文件总容量不能超过 '+(maxTotalBytes/MiB)+' MiB。');
+          reject('FILE_QUOTA', 413, told`共享文件总容量不能超过 ${maxTotalBytes / MiB} MiB。`);
         const result = put.get(channel, author, name, bytes.length, version, sha, Date.now(), bytes);
         db.exec('RELEASE asset_add');
         return { ...result };

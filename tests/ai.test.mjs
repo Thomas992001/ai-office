@@ -1,4 +1,5 @@
 // Offline only. Intercept HTTPS before importing the client; no child process, real key or server.
+import './zh.mjs'
 import test, { beforeEach, afterEach, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';

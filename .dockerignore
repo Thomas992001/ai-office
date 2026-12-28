@@ -2,6 +2,8 @@
 !Dockerfile
 !host.mjs
 !server.mjs
+!server.en.mjs
+!words.mjs
 !room.config.mjs
 !accounts.mjs
 !activity.mjs
@@ -20,9 +22,11 @@
 !meetings.mjs
 !voice.mjs
 !WELCOME.md
+!WELCOME.en.md
 !pack.mjs
 !Connect-All.cmd
 !start-here.txt
+!start-here.en.txt
 !CLIENT.md
 !CLIENT.en.md
 !WORKER.md
@@ -32,6 +36,8 @@
 !agent-worker.mjs
 !ai.mjs
 !claude-code.mjs
+!client.en.mjs
+!client-lang.mjs
 !client.mjs
 !codex-desktop.mjs
 !antigravity.mjs

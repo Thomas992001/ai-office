@@ -4,9 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { makeRoom } from './server.mjs';
+import * as config from './room.config.mjs';
+import { both, cause, isLanguage, tell, told } from './words.mjs';
 
-const wrong = text => Object.assign(Error(text), {told: true});
+const language = config.language || process.env.ROOM_LANG;
+const wrong = text => Object.assign(Error(text), {told: text});
+// Whoever reads the log may not know the language of the room, so without a
+// setting it says everything in each of them.
+const say = text => isLanguage(language) ? tell(language, text) : both(text);
 
 // The mount is checked for real, so that a room never starts on a disk that is
 // gone after the next deployment. Railway names its volume and domain itself.
@@ -36,7 +41,8 @@ export function ownerReset({dir, external}) {
     db.prepare("DELETE FROM resets WHERE uid='owner'").run();
     db.prepare("INSERT INTO resets(hash,uid,expires) VALUES(?,'owner',?)")
       .run(createHash('sha256').update(code).digest('hex'), Date.now() + 15 * 60_000);
-    db.prepare("INSERT INTO audit(at,kind,target,note) VALUES(?,'reset-issued','owner','服务器命令行')").run(Date.now());
+    const lang = db.prepare("SELECT value FROM room_meta WHERE key='language'").get()?.value;
+    db.prepare("INSERT INTO audit(at,kind,target,note) VALUES(?,'reset-issued','owner',?)").run(Date.now(), tell(isLanguage(lang) ? lang : 'zh', '服务器命令行'));
   } finally { db.close(); }
   return external + '/#reset=' + code;
 }
@@ -45,23 +51,24 @@ if (import.meta.main) {
   try {
     const {dir, external, port} = hostConfig(process.env, fs.readFileSync('/proc/self/mountinfo', 'utf8'));
     if (process.argv[2] === 'owner-reset') {
-      console.log('15 分钟内有效，只能使用一次，请勿转发。\n' + ownerReset({dir, external}));
+      console.log(say('15 分钟内有效，只能使用一次，请勿转发。') + '\n' + ownerReset({dir, external}));
       process.exit(0);
     }
+    const {makeRoom} = await import('./server.mjs');
     const room = makeRoom({dir, external, hosted:true, initialPassword:process.env.ROOM_OWNER_PASSWORD});
     delete process.env.ROOM_OWNER_PASSWORD;
     room.server.once('error', () => {
-      console.error('无法监听服务端口');
+      console.error(say('无法监听服务端口'));
       process.exit(1);
     });
-    room.server.listen(port, '0.0.0.0', () => console.log('工作群已启动，等 HTTPS 代理转来请求'));
+    room.server.listen(port, '0.0.0.0', () => console.log(say('工作群已启动，等 HTTPS 代理转来请求')));
     for (const signal of ['SIGTERM','SIGINT'])
       process.once(signal, () => {room.close(); process.exit(0)});
   } catch (e) {
     // The own checks say what is missing. Anything else is not printed: a raw
     // exception may hold a path or a value of the environment.
-    const told = e.told || e.status || /^room\.config\.mjs /.test(e.message);
-    console.error('启动失败。' + (told ? e.message : '请检查 /data 持久卷和里面的数据库') + '。见 HOSTING.md。');
+    const why = e.told || e.status ? cause(e) : told`请检查 /data 持久卷和里面的数据库`;
+    console.error(say(told`启动失败。${why}。见 HOSTING.md。`));
     process.exitCode = 1;
   }
 }

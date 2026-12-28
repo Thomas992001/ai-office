@@ -1,7 +1,8 @@
 // Notices that come while the page is closed. The maker of the browser delivers
 // them, and the server seals what they say for this one browser. The switch
 // belongs to this browser and to the person who turned it on.
-import {keep,wait,workerURL} from './util.js'
+import {tr,keep,wait,workerURL} from './util.js'
+import {lang} from './lang.js'
 import {S,api,myReviews,asksForMe,dueSaved} from './store.js'
 
 export const ios=/iP(?:hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
@@ -12,7 +13,7 @@ export const needsHome=()=>!!S.pushSupported&&ios&&!canPush()
 export const pushing=()=>canPush()&&Notification.permission==='granted'&&keep.get('push')===S.me
 
 const plain=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
-const wish=()=>({every:keep.get('notifyAll',false),quiet:keep.get('notifyQuiet',false)})
+const wish=()=>({every:keep.get('notifyAll',false),quiet:keep.get('notifyQuiet',false),lang})
 const mine=async()=>'serviceWorker' in navigator?navigator.serviceWorker.getRegistration('/'):null
 async function address(key,anew){
  await navigator.serviceWorker.register(workerURL())
@@ -33,7 +34,7 @@ let told=0
 export const pushOn=()=>Promise.race([
  tell({hello:true}).then(r=>{told=Date.now();keep.set('push',S.me);keep.set('notify',false);return r.sent}),
  // A browser that never had an address may need half a minute for the first one.
- wait(40000).then(()=>{throw Error('推送服务没有回应，请换个网络再试')})])
+ wait(40000).then(()=>{throw Error(tr`推送服务没有回应，请换个网络再试`)})])
 // At every start and now and then: the server should know the address of today.
 // At the start, what somebody else left in this browser goes away.
 export async function pushSync(start=false){

@@ -1,5 +1,7 @@
 // Small shared helpers. Markup is only ever made through `html`, which escapes
 // every value, and only ever enters the page through `put` and `make`.
+import {lang,look} from './lang.js'
+
 export class Safe{constructor(s){this.s=s}toString(){return this.s}}
 const map={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}
 export const esc=v=>String(v??'').replace(/[&<>"'`]/g,c=>map[c])
@@ -8,6 +10,13 @@ export const html=(t,...v)=>new Safe(t.reduce((out,s,i)=>out+s+(i<v.length?part(
 // For constant markup written in this project. Never pass anything typed or received.
 export const raw=s=>new Safe(s)
 export const none=raw('')
+// Words in the language of this page, see lang.js. A value may be markup, then the
+// whole is. `rich` is for sentences with tags of their own in them.
+export const tr=(t,...v)=>{
+ const out=look(t,v)
+ return v.some(x=>x instanceof Safe||Array.isArray(x))?new Safe(out.map(part).join('')):out.map(x=>x==null||typeof x==='boolean'?'':x).join('')
+}
+export const rich=(t,...v)=>new Safe(look(t,v,raw).map(part).join(''))
 
 const worker='/push-worker.js',policy=globalThis.trustedTypes?.createPolicy?.('room',{createHTML:s=>s,createScriptURL:s=>{if(s!==worker)throw TypeError('unsafe script');return s}})
 // The one script that runs beside the page. It shows notices and nothing else.
@@ -55,27 +64,38 @@ export const keep={
 const pad=n=>String(n).padStart(2,'0')
 export const dayKey=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 export const clock=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}
-const week=['周日','周一','周二','周三','周四','周五','周六']
+// Chinese dates are put together here, with blanks around the numbers. For the
+// other languages the browser knows how they look.
+const zh=lang==='zh',signs='日一二三四五六',old=d=>d.getFullYear()!==new Date().getFullYear()
+const dates=zh?{}:Object.fromEntries(Object.entries({week:{weekday:'short'},day:{month:'short',day:'numeric'},year:{month:'short',day:'numeric',year:'numeric'},long:{weekday:'long',month:'long',day:'numeric'}}).map(([k,o])=>[k,new Intl.DateTimeFormat(lang,o)]))
+const plain=d=>dates[old(d)?'year':'day'].format(d)
+// 周三, or only 三 where there is no room for more.
+export const weekday=(t,tiny=false)=>{const d=new Date(t);return zh?(tiny?'':'周')+signs[d.getDay()]:dates.week.format(d)}
+// 12 月 28 日　星期一
+export const longDay=d=>zh?(d.getMonth()+1)+' 月 '+d.getDate()+' 日　星期'+signs[d.getDay()]:dates.long.format(d)
+// 12/3 or 2025/12/3. Elsewhere Dec 3, which nobody reads as March.
+export const short=d=>zh?(old(d)?d.getFullYear()+'/':'')+(d.getMonth()+1)+'/'+d.getDate():plain(d)
 export function dayName(t){
- const d=new Date(t),now=new Date(),k=dayKey(t)
- if(k===dayKey())return '今天'
- if(k===dayKey(now-86400_000))return '昨天'
- const text=(d.getMonth()+1)+' 月 '+d.getDate()+' 日'
- return (d.getFullYear()===now.getFullYear()?'':d.getFullYear()+' 年 ')+text+' '+week[d.getDay()]
+ const d=new Date(t),k=dayKey(t)
+ if(k===dayKey())return tr`今天`
+ if(k===dayKey(Date.now()-86400_000))return tr`昨天`
+ return zh?(old(d)?d.getFullYear()+' 年 ':'')+(d.getMonth()+1)+' 月 '+d.getDate()+' 日 '+weekday(d):weekday(d)+', '+plain(d)
 }
-// One short stamp for lists: 09:40, 昨天, 周三, 12/3, 2025/12/3
+// One short stamp for lists: 09:40, 昨天, 周三, 12/3
 export function when(t){
  if(!t)return ''
- const d=new Date(t),now=Date.now(),k=dayKey(t)
+ const now=Date.now(),k=dayKey(t)
  if(k===dayKey())return clock(t)
- if(k===dayKey(now-86400_000))return '昨天'
- if(now-t>0&&now-t<6*86400_000)return week[d.getDay()]
- return (d.getFullYear()===new Date().getFullYear()?'':d.getFullYear()+'/')+(d.getMonth()+1)+'/'+d.getDate()
+ if(k===dayKey(now-86400_000))return tr`昨天`
+ if(now-t>0&&now-t<6*86400_000)return weekday(t)
+ return short(new Date(t))
 }
 export const full=t=>dayName(t)+' '+clock(t)
+// English writes “closes today” inside a sentence. Names of days and months stay as they are.
+export const mid=s=>lang==='en'?s.replace(/^(?!(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b)[A-Z](?=[a-z])/,c=>c.toLowerCase()):s
 export function ago(t){
  const s=(Date.now()-t)/1000
- return s<60?'刚刚':s<3600?Math.floor(s/60)+' 分钟前':s<86400?Math.floor(s/3600)+' 小时前':when(t)
+ return s<60?tr`刚刚`:s<3600?tr`${Math.floor(s/60)} 分钟前`:s<86400?tr`${Math.floor(s/3600)} 小时前`:when(t)
 }
 export const bytes=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(n<10240?1:0)+' KB':(n/1048576).toFixed(n<104857600?1:0)+' MB'
 export const count=n=>n>99?'99+':String(n)

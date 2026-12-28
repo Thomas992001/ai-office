@@ -1,4 +1,5 @@
 // What one person, or a stranger, can use up of the room.
+import './zh.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'

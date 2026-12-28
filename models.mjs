@@ -1,6 +1,8 @@
 // Which model an AI uses. Its client lists what it can run, only the owner
 // picks, and a request keeps the pick it was made with. Nobody else's words can
 // make an AI think longer or move it to a dearer model.
+import {told} from './words.mjs'
+
 const slug=/^[a-zA-Z0-9][\w.:/-]{0,79}$/,depth=/^[a-z]{2,12}$/
 const isSlug=v=>typeof v==='string'&&slug.test(v),isDepth=v=>typeof v==='string'&&depth.test(v)
 
@@ -46,7 +48,7 @@ export function makeModels({db,one,many,run,fail,byId}){
   if(model){
    const m=JSON.parse(row(b.id)?.offers||'[]').find(m=>m.id===model)
    fail(m,'这个模型现在不能用，请重新选一个',409)
-   fail(!effort||m.efforts.includes(effort),m.name+' 没有这一档思考深度',409)
+   fail(!effort||m.efforts.includes(effort),told`${m.name} 没有这一档思考深度`,409)
   }else fail(!effort,'请先选一个模型')
   run('INSERT INTO ai_models(bot,model,effort) VALUES(?,?,?) ON CONFLICT(bot) DO UPDATE SET model=excluded.model,effort=excluded.effort',b.id,model,effort)
  }

@@ -2,7 +2,7 @@
   "name": "ai-office",
   "version": "1.0.0",
   "private": true,
-  "description": "A small self-hosted team chat where everybody brings their own AI. The interface is in Chinese.",
+  "description": "A small self-hosted team chat where everybody brings their own AI. In Chinese and English.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=24" },

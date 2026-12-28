@@ -6,15 +6,23 @@
 // nothing but commas costs one look at each. A pattern would start over at every one.
 const ending=(s,signs)=>{let n=s.length;while(n&&(signs.includes(s[n-1])||!s[n-1].trim()))n--;return s.slice(0,n)}
 
+// How much of a text fits. A Chinese character takes the room of two Latin letters.
+const wide=/[\u2e80-\uffef]/,letter=/[\p{L}\p{N}'’_-]/u
+const fits=(text,room)=>{let end=0;for(const c of text){room-=wide.test(c)?2:1;if(room<0)break;end+=c.length}return end}
+// Shortens a text. No Latin word is cut in two, unless it is as long as a link.
+export function clip(text,room){
+ const end=fits(text,room),inside=i=>letter.test(text[i]??'')&&!wide.test(text[i])
+ if(end===text.length)return text
+ let start=end;if(inside(end))while(start&&end-start<25&&inside(start-1))start--
+ return ending(text.slice(0,start&&end-start<25?start:end),'，、,;:(（“‘-–')+'…'
+}
 // A task needs a short name, about thirty Chinese characters. It ends where the
 // sentence pauses, and whatever is left over becomes its notes.
-export function brief(said){
- const text=ending(said,'.。；;，,')
- let room=60,end=0
- for(const c of text){room-=/[\u2e80-\uffef]/.test(c)?2:1;if(room<0)break;end+=c.length}
+export function brief(said,room=60){
+ const text=ending(said,'.。；;，,'),end=fits(text,room)
  if(end===text.length)return text
- const pause=[...text.slice(0,end+1).matchAll(/[，、；。：（]|[,;:](?=\s)| (?=\()/g)].map(m=>m.index).filter(i=>i>5).at(-1)
- return pause?text.slice(0,pause):text.slice(0,end).trimEnd()+'…'
+ const pause=[...text.slice(0,end+1).matchAll(/[，、；。：（]|[,;:](?=\s)| (?=\()|(?<=[?!])(?=\s)|(?<=\p{L}{3})\.(?=\s+\p{Lu})/gu)].map(m=>m.index).filter(i=>i>5).at(-1)
+ return pause?text.slice(0,pause):clip(text,room)
 }
 
 // Words people put before what they want done.
