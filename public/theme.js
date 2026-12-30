@@ -12,6 +12,6 @@
  // The language has to be known before the page is built from it.
  const own=read('lang'),page=document.documentElement
  if(/^[a-z]{2}$/.test(own))page.lang=own==='zh'?'zh-Hans':own
- if(!/^zh/.test(page.lang)){const l=document.createElement('link');l.rel='modulepreload';l.href='/'+page.lang.slice(0,2)+'.js';document.head.append(l)}
+ if(!/^zh/.test(page.lang)){const l=document.createElement('link');l.rel='modulepreload';l.href=new URL(page.lang.slice(0,2)+'.js',document.currentScript.src);document.head.append(l)}
  apply();dark.addEventListener('change',apply);small.addEventListener('change',apply);window.roomTheme=apply
 })()

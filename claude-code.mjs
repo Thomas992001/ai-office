@@ -93,12 +93,18 @@ const newest=(folder,depth=2)=>{
     }
   }catch{/* not there */}
 }
+// The desktop app brings its own copy. Where that is depends on how the app came
+// here and how old it is, and the place it uses now comes first.
+const inApp=({APPDATA:roaming,LOCALAPPDATA:local})=>[
+  local&&join(local,'Claude-Data','claude_pzs8sxrjxfjjc'),
+  local&&join(local,'Packages','Claude_pzs8sxrjxfjjc','LocalCache','Roaming','Claude'),
+  roaming&&join(roaming,'Claude')].map(d=>d&&newest(join(d,'claude-code')))
 // Where its owner said it is, where Windows finds it, where the installer puts it,
 // and where the desktop app keeps its own.
 export function claudePlaces(env=process.env,home=homedir()){
   const path=(env.PATH||env.Path||'').split(';').map(d=>d.trim().replace(/^"|"$/g,'')).filter(d=>isAbsolute(d))
   return [...new Set([env.AI_OFFICE_CLAUDE,...path.map(d=>join(d,'claude.exe')),join(home,'.local','bin','claude.exe'),
-    env.APPDATA&&newest(join(env.APPDATA,'Claude','claude-code'))].filter(p=>p&&isAbsolute(p)&&existsSync(p)))]
+    ...inApp(env)].filter(p=>p&&isAbsolute(p)&&existsSync(p)))]
 }
 const publisher=bin=>new Promise(resolve=>{
   const ps=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe')

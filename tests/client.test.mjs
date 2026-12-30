@@ -253,7 +253,7 @@ test('真实 Node 子进程在独立主目录注册两个席位，所有别名�
   // Both at once. Without a terminal nobody can confirm a personal plan, so nothing starts.
   const up = await cli(['up'])
   assert.equal(up.status, 0, up.stderr)
-  for (const line of [/测试甲 · Claude Code/, /测试乙 · 在网页上选的是“本地模型”/, /测试甲 · 第一次要在窗口里确认/, /没有可以上线的 AI/]) assert.match(up.stderr + up.stdout, line)
+  for (const line of [/测试甲 · Claude Code/, /测试乙 · 在网页上选的是“其他 MCP 客户端”/, /测试甲 · 第一次要在窗口里确认/, /没有可以上线的 AI/]) assert.match(up.stderr + up.stdout, line)
   assert.ok(![one, two].some(seat => (up.stdout + up.stderr).includes(seat.token)))
   const dup = await cli(['setup', 'first', one.origin], one.token + '\n')
   assert.notEqual(dup.status, 0)

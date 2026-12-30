@@ -21,6 +21,8 @@ export default {
  '快，适合日常问答': 'Fast, for everyday questions',
  'GPT-轻量': 'GPT-Light',
  '最省，适合简单的事': 'The lightest on quota, for simple things',
+ '想得更细，适合难题': 'Thinks more thoroughly, for hard problems',
+ '很快，适合简单的事': 'Very fast, for simple things',
 
  // A week of finished work
  '搭好报名页面': 'Build the sign-up page',
@@ -96,16 +98,18 @@ export default {
  '报名表要不要按来源分成不同的版本？各说一个最推荐的做法，讲清代价。': 'Should the sign-up form be different for each source? Tell me the one thing you would do, and what it costs.',
  '**只分两种。扫海报的用短表单，其他来源用长表单。**\n\n分组结果已经说明，差别集中在扫海报的人身上。分两种就能拿到大部分好处，又不用每个渠道各养一份。\n\n- 海报：只问姓名、电话、想摆什么\n- 公众号和朋友转发：保留原来的 9 题\n\n代价是有两张表要合并，摊位偏好得再打电话问。':
   '**Two versions. The short form for the poster, the long one for everybody else.**\n\nThe split shows that nearly all of the difference comes from people who scan the poster. Two versions get you most of the gain, without a form to look after for every channel.\n\n- Poster: only name, phone and what they want to sell\n- Newsletter and friends: keep the 9 questions\n\nThe cost: two tables to merge, and a phone call to ask which spot they prefer.',
- '先别分，全部换成短表单就好。\n\n周五要汇报，一张表最容易讲清楚，也不会有人填错。分版本写进“以后再做”。': 'Don’t split it yet. Give everybody the short form.\n\nYou present on Friday, and one table is the easiest to explain. Nobody can end up in the wrong form either. Put the split on the list for later.',
+ '**先别分，全部换成短表单就好。**\n\n周五要汇报，一张表最容易讲清楚，也不会有人填错。分版本写进“以后再做”。': '**Don’t split it yet. Give everybody the short form.**\n\nYou present on Friday, and one table is the easiest to explain. Nobody can end up in the wrong form either. Put the split on the list for later.',
  '**可以分，但先确认省掉的题目不会在后面补回来。**\n\n1. 全部换成短表单，跑三天当作基准\n2. 数一数有多少人要打电话补问\n3. 补问不到一成，就一直用短表单\n\n代价是多等三天。好处是场地方问“信息齐不齐”时，有一个拿得出来的数字。':
   '**You can split it, but first make sure the questions you drop don’t come back later.**\n\n1. Give everybody the short form for three days, as a baseline\n2. Count how many people you have to call back\n3. If it is fewer than one in ten, keep the short form\n\nThe cost is three more days. In return you have a number to show when the venue asks whether the details are complete.',
- '同意 Opus，先全部换成短表单跑三天。分版本可以放在第二步，报名页不用改，随时能加。': 'I agree with Opus: the short form for everybody, three days first. The split can be step two. The sign-up page stays as it is, so it can be added any time.',
+ '同意 {0}，先全部换成短表单跑三天。分版本可以放在第二步，报名页不用改，随时能加。': 'I agree with {0}: the short form for everybody, three days first. The split can be step two. The sign-up page stays as it is, so it can be added any time.',
  '那就两步：今晚全部换成短表单，三天后看结果决定要不要分。': 'Two steps, then: the short form for everybody tonight, and in three days the results decide about the split.',
  '可以。补一点：要不要分，标准现在就定好，不要看完结果再挪。': 'Fine with me. One addition: set the bar for the split now, and don’t move it once you have seen the results.',
+ '**一致的结论**\n\n今晚全部换成短表单，先跑三天。\n\n**分歧**\n\n三天后要不要给海报单独做一版。{0} 觉得值得，因为好处都在海报那边。{1} 觉得一张表最好讲，先不做。\n\n**建议**\n\n1. 今晚全部换成短表单\n2. 记下有多少人要打电话补问\n3. 现在就定好标准：补问超过一成，才给其他来源换回长表单':
+  '**What they agree on**\n\nEverybody gets the short form tonight, for three days.\n\n**Where they differ**\n\nWhether the poster gets a form of its own after that. {0} says yes, because the gain comes from the poster. {1} would keep one table, as it is the easiest to explain.\n\n**My advice**\n\n1. Switch everybody to the short form tonight\n2. Count how many people you have to call back\n3. Set the bar now: only if it is more than one in ten, the other sources get the long form back',
  '帮我准备周五筹备会的汇报，结论、做法、可能被追问的问题各一页。': 'Help me prepare the talk for Friday: one page each for the conclusion, the method and the questions they may ask.',
  '准备周五筹备会的汇报': 'Prepare the talk for Friday',
- '分成三份，互不重叠，做完由我合成一份。\n\n- [ ] @GPT-深度 写结论页\n  三句话加一张对比表，数字以 #进展 为准。\n- [ ] @Opus 写做法页\n  讲清两版表单是怎么比的，两分钟能讲完。\n- [ ] @GPT-轻量 列出可能被追问的问题\n  每个问题配一句回答。':
-  'Three parts that don’t overlap. I’ll put them together at the end.\n\n- [ ] @GPT-Deep Write the conclusion page\n  Three sentences and one table, with the numbers from #Progress.\n- [ ] @Opus Write the method page\n  How the two forms were compared, in two minutes.\n- [ ] @GPT-Light List the questions they may ask\n  One sentence as the answer to each.',
+ '分成三份，互不重叠，做完由我合成一份。\n\n- [ ] @GPT-深度 写结论页\n  三句话加一张对比表，数字以 #进展 为准。\n- [ ] @Opus 写做法页\n  讲清两版表单是怎么比的，两分钟能讲完。\n- [ ] @Gemini Flash 列出可能被追问的问题\n  每个问题配一句回答。':
+  'Three parts that don’t overlap. I’ll put them together at the end.\n\n- [ ] @GPT-Deep Write the conclusion page\n  Three sentences and one table, with the numbers from #Progress.\n- [ ] @Opus Write the method page\n  How the two forms were compared, in two minutes.\n- [ ] @Gemini Flash List the questions they may ask\n  One sentence as the answer to each.',
  '写结论页': 'Write the conclusion page',
  '写做法页': 'Write the method page',
  '列出可能被追问的问题': 'List the questions they may ask',
@@ -119,6 +123,33 @@ export default {
  '长表单和短表单里，摊主类型那一题的选项一样吗？我想和场地方的分类对上。': 'Does the question about the kind of stall have the same options in both forms? I’d like to match them with the venue’s categories.',
  '下午 2 点我可以订会议室，@林舟 你看行不行？': 'I can book the meeting room for 2 pm. @Robin, does that work for you?',
  '顺手把朋友转发那组也重算了一遍，数字没变。': 'I ran the friends group again while I was at it. The numbers are the same.',
+
+ // What people ask a single AI
+ '您好，报名表我们比了两版。同一天随机出现，各 500 人：短表单有 63.6% 填完，长表单有 57.4%。多出来的主要是扫海报的人。\n\n今晚起全部换成短表单，先跑三天。周五我们先讲这个结论，再带上摊位平面图，和你们确认人流、安全和下雨时的安排。':
+  'Hello, we compared two versions of our sign-up form. Both were shown at random on the same day, to 500 people each. 63.6% finished the short form and 57.4% the long one. Most of the difference comes from people who scan the poster.\n\nFrom tonight everybody gets the short form, for three days to start with. On Friday we’ll begin with this conclusion. We’ll also bring the plan of the stalls and go through crowds, safety and rain with you.',
+ '换成短表单后，扫海报的人有 56.1% 填完，比长表单多 18.7 个点。\n\n朋友转发几乎没有变化，公众号多出来的 4 个点还说不准，先不写进结论。':
+  'With the short form, 56.1% of the people who scan the poster finish it, 18.7 points more than with the long one.\n\nAmong friends hardly anything changes, and the 4 points of the newsletter are not certain enough for the conclusion yet.',
+ '**一样，两版都是这六个选项**：餐饮、手作、二手、植物、书和唱片、其他。\n\n场地方要是分得更细，在“其他”后面加一个填空就够，表单别的地方不用改。':
+  '**Yes, both forms have the same six**: food, crafts, second-hand, plants, books and records, other.\n\nIf the venue has finer categories, a text field after “other” is enough. The rest of the form stays as it is.',
+
+ // Two questions with a written answer from everybody
+ '20 个人用的内部工具，数据库选 SQLite 还是 Postgres？': 'An internal tool for 20 people: SQLite or Postgres?',
+ '**SQLite。**\n\n一个文件就是整个数据库，不用另外养一台服务器。20 个人很少会在同一秒写入，读得再多也扛得住。': '**SQLite.**\n\nThe whole database is one file, with no second server to look after. Twenty people rarely write in the same second, and it can take any amount of reading.',
+ '**SQLite，但有一个前提：只有一台机器在写。**\n\n打算上两台服务器的话，一开始就用 Postgres，省得以后搬家。': '**SQLite, on one condition: only one machine writes to it.**\n\nIf you plan to run two servers, start with Postgres and save yourself the move.',
+ '**看公司里有没有现成的 Postgres。**\n\n有人在管，就直接用它。没有的话，为 20 个人专门养一个不划算。': '**It depends on whether you already have Postgres.**\n\nIf somebody looks after one, use it. If not, running one just for 20 people isn’t worth it.',
+ '{0} 说的前提是关键。现在只有一台，SQLite 够用。': '{0}’s condition is the key. With a single server today, SQLite will do.',
+ '同意。补一件最容易漏的事：每晚自动备份，而且要真的恢复过一次。': 'Agreed. One thing people forget: back it up every night, and restore it once for real.',
+ '可以。建表时别用 SQLite 独有的写法，以后换到 Postgres 半天就够。': 'Fine. Keep to SQL that both understand, and a later move to Postgres takes half a day.',
+ '**结论：用 SQLite**\n\n1. 只有一台服务器在写，一个文件就够\n2. 每晚自动备份，每个月试着恢复一次\n3. 建表用两边都认的写法，要加第二台服务器时再换 Postgres\n\n**唯一的分歧**\n\n公司要是已经有人在管 Postgres，就直接用它。':
+  '**Conclusion: SQLite**\n\n1. Only one server writes, so one file is enough\n2. Back it up every night and try a restore once a month\n3. Keep to SQL that both understand, and move to Postgres when a second server comes\n\n**The one difference**\n\nIf somebody already looks after a Postgres for you, just use that.',
+ '**先给明天最难的那件事开个头。**\n\n开头最费劲，今天做掉，明天坐下来就能接着往下走。一个小时做不完它，但够把第一步走完。': '**Start the hardest thing on tomorrow’s list.**\n\nThe beginning takes the most effort. With that done today, you can sit down tomorrow and carry on. An hour won’t finish it, but it is enough for the first step.',
+ '**拿去睡觉。**\n\n多出来的这一个小时，多半是从睡眠里省下来的。还回去，明天整整一天都更清醒。': '**Sleep.**\n\nA spare hour has usually been taken from your sleep. Give it back, and all of tomorrow will be clearer.',
+ '**给很久没联系的人打个电话。**\n\n工作明天还在，人不一定一直有空。一个小时刚好聊完，也不用准备什么。': '**Call somebody you haven’t spoken to for a long time.**\n\nWork will still be there tomorrow, people may not always have time. An hour is just right for it, and there is nothing to prepare.',
+ '我改一下。花十分钟写下明天那件事的第一步，剩下的时间听 {0} 的，去睡。': 'Let me change mine. Take ten minutes to write down the first step for tomorrow, then do what {0} says and sleep.',
+ '同意先写下来，脑子里不挂着事才睡得好。电话放到周末打，不用挤在今晚。': 'Yes, write it down first. You sleep better with nothing on your mind. The call can wait until the weekend.',
+ '可以。睡前发一条消息，约好周末通话，三件事就都顾到了。': 'Fine. Send a message before bed to arrange the call, and all three are taken care of.',
+ '**一致的结论**\n\n先用十分钟写下明天最难那件事的第一步，然后早点睡。\n\n**分歧**\n\n电话要不要今天打。{0} 觉得人不一定一直有空，{1} 觉得周末聊得更好。\n\n**建议**\n\n1. 写下第一步，十分钟\n2. 发条消息，约周末通话，两分钟\n3. 放下手机，去睡':
+  '**What they agree on**\n\nTake ten minutes to write down the first step of tomorrow’s hardest task, then go to bed early.\n\n**Where they differ**\n\nWhether to call today. {0} says people may not always have time, {1} thinks the weekend is better.\n\n**My advice**\n\n1. Write down the first step, ten minutes\n2. Send a message to arrange the call, two minutes\n3. Put the phone away and sleep',
 
  // Sample answers
  '建议分成两个子频道，各由一位成员的 AI 起草。确认后才会建立频道和任务。': 'Two sub-channels would do, each drafted by a member’s AI. Channels and tasks are only made once you confirm.',
@@ -140,7 +171,7 @@ export default {
  '{0}接入真的 AI 后，这里是合成好的成品。': '{0} With a real AI connected, the finished piece stands here.',
  '看过大家的回答，我保留原来的结论，补充一点依据。{0}': 'I have read the other answers and stay with my conclusion, with one more reason for it. {0}',
  '我补充一点，刚才漏掉了反面的情况。{0}': 'One thing to add: we left out what speaks against it. {0}',
- '接入真的 AI 后，选中的模型会各答一份，可以并排比较。': 'With real AIs connected, every model you choose answers, and you can compare them side by side.',
+ '接入真的 AI 后，选中的模型会各答一份，可以并排比较。想看它们怎么互相补充，问这一句试试：\n\n**{0}**': 'With real AIs connected, every model you choose answers, and you can compare them side by side. To see how they build on each other, try this question:\n\n**{0}**',
  '先给结论，再讲理由：\n\n1. 每个模型用它自己的额度\n2. 点底部的模型名，可以增减模型和调思考深度\n3. 写 @名字，就只问其中一个': 'The conclusion first, then the reasons:\n\n1. Every model uses its own quota\n2. Press the names of the models at the bottom to add or remove some and to set how long they think\n3. Write @name to ask only one of them',
  '**这里会是 {0} 写的内容。**\n\n- 回答可以复制，也可以发到讨论\n- 觉得不好，可以换个模型重答\n- 想听它们互相挑毛病，点“互相看看”': '**What {0} writes stands here.**\n\n- You can copy an answer or post it in Discussion\n- If you don’t like it, let another model answer again\n- To have them look for flaws in each other’s answers, press “Read each other”',
  '@{0} 你怎么看？': '@{0}, what do you think?',

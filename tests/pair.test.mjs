@@ -25,7 +25,7 @@ test('a token and an address are found in whatever was copied',()=>{
   // What is shown to the person is also what is used.
   assert.equal(readCode('https://team.example.org@evil.example/').origin,home)
   for(const none of [undefined,null,'','hello','file:///c:/x','https://'])assert.deepEqual(readCode(none),{token:'',origin:'',command:false})
-  assert(['codex','claude','gemini'].every(starts));for(const p of ['local','other','dot','constructor',undefined])assert(!starts(p))
+  assert(['codex','claude','gemini','local'].every(starts));for(const p of ['other','dot','constructor',undefined])assert(!starts(p))
 })
 
 test('the same seat of another room is kept under a name of its own',()=>{
@@ -42,14 +42,16 @@ test('with the token still in the clipboard there is one question and no other s
   const p=person({clips:[token],room:home,seats:{[token]:{}}})
   assert.equal(await p.go(),'neon');assert.deepEqual([p.asked,p.opened,p.looked,p.wiped],[[],[],[[home,token]],1])
   assert.equal(p.agreed.length,1);assert.match(p.agreed[0],/“Neon”是 Ann 的 AI.*Antigravity 的额度.*你自己的吗/);assert(!JSON.stringify(p.shown).includes(token))
+  // A model on this computer has no quota to speak of.
+  const free=person({clips:[token],room:home,seats:{[token]:{provider:'local'}}});assert.equal(await free.go(),'neon');assert.match(free.agreed[0],/会用这台电脑上的模型来回答/)
 })
 
 test('the first time it leads through the page, and says what is wrong with what was copied',async()=>{
   const p=person({clips:['a picture','some words',home+'/#people','nothing','node client.mjs setup b1 '+home,token,second,second],
-    seats:{[token]:{provider:'local',name:'Wrong'},[second]:{}}})
+    seats:{[token]:{provider:'other',name:'Wrong'},[second]:{}}})
   assert.equal(await p.go(),'neon')
   assert.deepEqual(p.opened,[home]);assert.deepEqual(p.asked.map(a=>a[1]),[false,false,false,true,true,true,true],'only what may be a token is typed unseen')
-  const said=p.shown.join('\n');for(const line of [/没有读到网址/,/接入我的 AI/,/用 Antigravity 选 Gemini/,/没有读到令牌/,/这是配对命令/,/“Wrong”在网页上选的是“本地模型”/,/接好了“Neon”/])assert.match(said,line)
+  const said=p.shown.join('\n');for(const line of [/没有读到网址/,/接入我的 AI/,/用 Antigravity 选 Gemini，用 Ollama 或 LM Studio 选“本地模型”/,/没有读到令牌/,/这是配对命令/,/“Wrong”在网页上选的是“其他 MCP 客户端”/,/接好了“Neon”/])assert.match(said,line)
   assert.deepEqual(p.kept.map(b=>b.token),[second]);assert.equal(p.wiped,1)
   // Some other link in the clipboard is asked about before it is opened, and gets no token.
   const stray=person({clips:['words','https://other.example/x',home,token],seats:{[token]:{}},yes:q=>!q.includes('other.example')})

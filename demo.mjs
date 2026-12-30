@@ -7,7 +7,7 @@ const quit=message=>{console.error(message);process.exit(1)}
 // Said before the room is loaded: an older Node.js stops there without a clear word.
 if(parseInt(process.versions.node)<24)quit('需要 Node.js 24 或更新的版本，这台电脑上是 '+process.version+'。请到 https://nodejs.org/ 下载，装好以后再试一次。\n'+
  'This needs Node.js 24 or newer, and this computer has '+process.version+'. Please get it from https://nodejs.org/ and try again.')
-const {cause,tell}=await import('./words.mjs'),{languages,speaker}=await import('./public/lang.js'),config=await import('./room.config.mjs')
+const {cause,tell}=await import('./words.mjs'),{languages,speaker}=await import('./public/lang.js'),config=await import('./room.config.mjs'),{makeAnswers,offersIn}=await import('./answers.mjs')
 const lang=process.argv[2]||config.language||'zh'
 if(!Object.hasOwn(languages,lang))quit('node demo.mjs ['+Object.keys(languages).join('|')+']')
 const look=speaker(lang==='zh'?null:(await import('./demo.'+lang+'.mjs')).default),tr=(parts,...values)=>look(parts,values).join('')
@@ -68,22 +68,13 @@ const zhou=await join(tr`周棠`),kai=await join('Kai'),shen=await join(tr`沈�
 await lin('me',{title:tr`项目负责人`,emoji:'🎯',status:tr`这周主攻市集报名`})
 await zhou('me',{title:tr`场地与活动`});await kai('me',{title:tr`网站与数据`})
 await shen('me',{title:tr`文案与设计`,emoji:'📝',status:tr`写活动推文，下午回消息`})
-const codex=seat((await lin('bot',{id:'codex'})).token),claude=seat((await lin('bot',{id:'claude'})).token)
+const codex=seat((await lin('bot',{id:'codex'})).token),claude=seat((await lin('bot',{id:'claude'})).token),gemini=seat((await lin('bot',{id:'gemini'})).token)
 const blue=await zhou('bot',{name:tr`小蓝`,provider:'gemini'}),blueSeat=seat(blue.token)
 
-// Switching models can be tried as well. These names are made up, a real client
-// brings the list of its own plan.
-const levels=['low','medium','high','xhigh','max'],offers={
- Codex:{own:{model:'gpt-demo-deep',effort:'medium'},list:[
-  {id:'gpt-demo-deep',name:tr`GPT-深度`,about:tr`能力最强，适合难题`,efforts:[...levels,'ultra'],effort:'medium'},
-  {id:'gpt-demo-daily',name:tr`GPT-日常`,about:tr`快，适合日常问答`,efforts:[...levels,'ultra'],effort:'low'},
-  {id:'gpt-demo-light',name:tr`GPT-轻量`,about:tr`最省，适合简单的事`,efforts:levels,effort:'medium'}]},
- Claude:{own:{model:'sonnet'},list:[
-  {id:'sonnet',name:'Sonnet',about:'日常问答和小任务，又快又省',efforts:levels},
-  {id:'opus',name:'Opus',about:'更难、步骤更多的问题，用量也更大',efforts:levels},
-  {id:'haiku',name:'Haiku',about:'最快，适合简单的问题',efforts:levels}]},
- [tr`小蓝`]:{own:{model:'gemini-demo'},list:[{id:'gemini-demo',name:'gemini-demo'},{id:'gemini-demo-lite',name:'gemini-demo-lite'}]}}
-await Promise.all([[codex,'Codex'],[claude,'Claude'],[blueSeat,tr`小蓝`]].map(([bot,name])=>bot('worker',{action:'models',...offers[name]})))
+// Switching models can be tried as well. Every seat says what it is and who made it.
+const offers=offersIn(tr),answers=makeAnswers(tr,offers)
+const seats=[['Codex',codex,'codex','codex'],['Claude',claude,'claude','claude'],['Gemini',gemini,'gemini','gemini'],[tr`小蓝`,blueSeat,blue.id,'gemini']]
+await Promise.all(seats.map(([,bot,,maker])=>bot('worker',{action:'models',...offers[maker]})))
 
 const say=async(who,text,more={})=>{later(2);return (await who('messages',{channel:'general',text,...more})).message}
 const jobOf=async(who,source)=>(await who('state')).jobs.find(j=>j.source===source)
@@ -174,32 +165,30 @@ await say(kai,tr`@Claude 帮我把这张对比表写成两句结论，我贴进�
 // 林舟 talks with the own AIs in private: three models side by side, then a
 // piece of work they share. 周棠 would like to ask Codex something.
 const alone=async(who,body)=>{later(2);return who('own',{action:'say',...body})}
-const quietly=async(bot,texts)=>{
+// What the answers above know nothing about is written here, by the name of the work or of who does it.
+const quietly=async([,bot,,maker],texts={})=>{
  for(const j of (await bot('worker')).jobs.filter(j=>j.channel==='own')){
   later(1);await bot('worker',{action:'start',id:j.id,version:j.version})
-  later(1);await bot('worker',{action:'draft',id:j.id,version:j.version,text:texts[j.kind==='part'?j.task.title:j.you.name],model:''})
+  later(1);await bot('worker',{action:'draft',id:j.id,version:j.version,text:texts[j.kind==='part'?j.task.title:j.you.name]||answers.spoken(maker,j),model:''})
  }
 }
-const strong={bot:'codex',model:'gpt-demo-deep',effort:'medium'},quick={bot:'codex',model:'gpt-demo-daily',effort:'low'},cheap={bot:'codex',model:'gpt-demo-light',effort:'low'},deep={bot:'claude',model:'opus',effort:'high'}
+const strong={bot:'codex',model:'gpt-demo-deep',effort:'medium'},deep={bot:'claude',model:'opus',effort:'high'},fine={bot:'gemini',model:'gemini-demo-pro'},quick={bot:'gemini',model:'gemini-demo-flash'}
 at(1,16,20)
-const weigh=await alone(lin,{text:tr`报名表要不要按来源分成不同的版本？各说一个最推荐的做法，讲清代价。`,to:[strong,quick,deep]})
-await quietly(codex,{[tr`GPT-深度`]:tr`**只分两种。扫海报的用短表单，其他来源用长表单。**\n\n分组结果已经说明，差别集中在扫海报的人身上。分两种就能拿到大部分好处，又不用每个渠道各养一份。\n\n- 海报：只问姓名、电话、想摆什么\n- 公众号和朋友转发：保留原来的 9 题\n\n代价是有两张表要合并，摊位偏好得再打电话问。`,
- [tr`GPT-日常`]:tr`先别分，全部换成短表单就好。\n\n周五要汇报，一张表最容易讲清楚，也不会有人填错。分版本写进“以后再做”。`})
-await quietly(claude,{Opus:tr`**可以分，但先确认省掉的题目不会在后面补回来。**\n\n1. 全部换成短表单，跑三天当作基准\n2. 数一数有多少人要打电话补问\n3. 补问不到一成，就一直用短表单\n\n代价是多等三天。好处是场地方问“信息齐不齐”时，有一个拿得出来的数字。`})
-later(3);await lin('own',{action:'round',talk:weigh.talk,to:[strong,quick,deep]})
-await quietly(codex,{[tr`GPT-深度`]:tr`同意 Opus，先全部换成短表单跑三天。分版本可以放在第二步，报名页不用改，随时能加。`,[tr`GPT-日常`]:tr`那就两步：今晚全部换成短表单，三天后看结果决定要不要分。`})
-await quietly(claude,{Opus:tr`可以。补一点：要不要分，标准现在就定好，不要看完结果再挪。`})
+const weigh=await alone(lin,{text:tr`报名表要不要按来源分成不同的版本？各说一个最推荐的做法，讲清代价。`,to:[strong,deep,fine]})
+for(const s of seats.slice(0,3))await quietly(s)
+later(3);await lin('own',{action:'round',talk:weigh.talk,to:[strong,deep,fine]})
+for(const s of seats.slice(0,3))await quietly(s)
 clock=start-2*hour
-const talk=await alone(lin,{text:tr`帮我准备周五筹备会的汇报，结论、做法、可能被追问的问题各一页。`,to:[strong,deep,cheap],work:tr`准备周五筹备会的汇报`,split:true})
-await quietly(codex,{[tr`GPT-深度`]:tr`分成三份，互不重叠，做完由我合成一份。\n\n- [ ] @GPT-深度 写结论页\n  三句话加一张对比表，数字以 #进展 为准。\n- [ ] @Opus 写做法页\n  讲清两版表单是怎么比的，两分钟能讲完。\n- [ ] @GPT-轻量 列出可能被追问的问题\n  每个问题配一句回答。`})
-await quietly(codex,{[tr`写结论页`]:tr`1. 短表单的完成率比长表单高 6.2 个点\n2. 多出来的主要是扫海报的人，朋友转发几乎没有差别\n3. 海报那组的 95% 区间是 [4.7, 31.8]，没有跨过 0`,
- [tr`列出可能被追问的问题`]:tr`1. **为什么不继续用长表单？** 平均要填 96 秒，扫海报的人大多填不完。\n2. **两版公平吗？** 同一天随机出，各 500 人。\n3. **海报那组人够吗？** 214 人，重采样 1000 次后区间没有跨过 0。`})
-await quietly(claude,{[tr`写做法页`]:tr`两版报名表同一天上线，打开的人随机看到其中一版，各 500 人。\n\n再按来源分成三组，每组单独看完成率和人数。`})
-await quietly(codex,{[tr`GPT-深度`]:tr`### 第一页　结论\n\n短表单的完成率比长表单高 6.2 个点。多出来的主要是扫海报的人，95% 区间是 [4.7, 31.8]。\n\n### 第二页　做法\n\n两版同一天随机出，各 500 人。按来源分三组，每组单独看完成率。\n\n### 第三页　可能的追问\n\n| 问题 | 一句话回答 |\n|:--|:--|\n| 为什么不继续用长表单？ | 要填 96 秒，扫海报的人大多填不完 |\n| 两版公平吗？ | 同一天随机出，各一半 |\n| 海报那组人够吗？ | 214 人，重采样后仍然成立 |\n\n讲的时候先放第一页，大约五分钟。`})
+const talk=await alone(lin,{text:tr`帮我准备周五筹备会的汇报，结论、做法、可能被追问的问题各一页。`,to:[strong,deep,quick],work:tr`准备周五筹备会的汇报`,split:true})
+await quietly(seats[0],{[tr`GPT-深度`]:tr`分成三份，互不重叠，做完由我合成一份。\n\n- [ ] @GPT-深度 写结论页\n  三句话加一张对比表，数字以 #进展 为准。\n- [ ] @Opus 写做法页\n  讲清两版表单是怎么比的，两分钟能讲完。\n- [ ] @Gemini Flash 列出可能被追问的问题\n  每个问题配一句回答。`})
+await quietly(seats[0],{[tr`写结论页`]:tr`1. 短表单的完成率比长表单高 6.2 个点\n2. 多出来的主要是扫海报的人，朋友转发几乎没有差别\n3. 海报那组的 95% 区间是 [4.7, 31.8]，没有跨过 0`})
+await quietly(seats[1],{[tr`写做法页`]:tr`两版报名表同一天上线，打开的人随机看到其中一版，各 500 人。\n\n再按来源分成三组，每组单独看完成率和人数。`})
+await quietly(seats[2],{[tr`列出可能被追问的问题`]:tr`1. **为什么不继续用长表单？** 平均要填 96 秒，扫海报的人大多填不完。\n2. **两版公平吗？** 同一天随机出，各 500 人。\n3. **海报那组人够吗？** 214 人，重采样 1000 次后区间没有跨过 0。`})
+await quietly(seats[0],{[tr`GPT-深度`]:tr`### 第一页　结论\n\n短表单的完成率比长表单高 6.2 个点。多出来的主要是扫海报的人，95% 区间是 [4.7, 31.8]。\n\n### 第二页　做法\n\n两版同一天随机出，各 500 人。按来源分三组，每组单独看完成率。\n\n### 第三页　可能的追问\n\n| 问题 | 一句话回答 |\n|:--|:--|\n| 为什么不继续用长表单？ | 要填 96 秒，扫海报的人大多填不完 |\n| 两版公平吗？ | 同一天随机出，各一半 |\n| 海报那组人够吗？ | 214 人，重采样后仍然成立 |\n\n讲的时候先放第一页，大约五分钟。`})
 const said=async id=>(await lin('own?talk='+id)).posts.map(p=>p.id)
 await lin('own',{action:'seen',talk:weigh.talk,post:(await said(weigh.talk)).at(-1)});await lin('own',{action:'seen',talk:talk.talk,post:(await said(talk.talk)).at(-2)})
 const chat=await alone(lin,{seat:blue.id,text:tr`重采样是整体抽，还是分组以后各抽各的？`})
-await quietly(blueSeat,{[tr`小蓝`]:tr`分组以后各抽各的，每组抽回原来的人数。要重做一遍的话，随机种子是 42。`})
+await quietly(seats[3],{[tr`小蓝`]:tr`分组以后各抽各的，每组抽回原来的人数。要重做一遍的话，随机种子是 42。`})
 await lin('own',{action:'seen',talk:chat.talk,post:(await said(chat.talk)).at(-1)})
 clock=start-12*minute
 await alone(zhou,{seat:'codex',text:tr`长表单和短表单里，摊主类型那一题的选项一样吗？我想和场地方的分类对上。`})
@@ -214,37 +203,15 @@ for(const p of [zhou,kai])p.stay().catch(()=>{})
 
 // Sample seats answer with fixed text, so the whole review step can be tried
 // without a key, a subscription or a network call.
-const canned=(name,job)=>{
- if(job.mode==='plan')return tr`建议分成两个子频道，各由一位成员的 AI 起草。确认后才会建立频道和任务。`
- // Named together with another AI, it turns to that colleague once.
- const next=(job.colleagues||[]).find(c=>c.ai&&job.text.indexOf('@'+c.name)>job.text.indexOf('@'+name)),again=job.context?.some(c=>c.author.endsWith(' · AI'))
- const use=job.use&&offers[name].list.find(m=>m.id===job.use.model)
- return (use?tr`这是演示席位 ${name} 的示例回复，没有调用任何模型。你选的是 ${use.name}，接入真的 AI 后就由它来写。`:tr`这是演示席位 ${name} 的示例回复，没有调用任何模型。`)+'\n\n'+
-  (job.task?tr`**任务**：${job.task.title}`:'> '+job.text.replace(/\s+/g,' ').slice(0,160))+'\n\n'+
-  (next&&!again?tr`我先说一点看法。@${next.name} 你来挑挑漏洞。`:tr`接入自己的 AI 后，这里会是它写的草稿。你可以修改、退回，或者确认发布。`)
-}
-// In a private room every model has its own voice, and they pass work around.
-const spoken=j=>{
- const me=j.you.name,ask=j.text.replace(/\s+/g,' ').slice(0,80),sample=tr`这是示例回答，没有调用任何模型。`
- if(j.room==='guest')return sample+'\n\n> '+ask+'\n\n'+tr`接入真的 AI 后，${me} 会在这里回答工作上的问题。要它动手做事，得由它的主管来派。`
- if(j.kind==='split')return tr`分成几份，做完由我合成一份。`+'\n\n'+[{name:me},...j.team.filter(c=>c.name!==me)].slice(0,4).map((c,i)=>'- [ ] @'+c.name+' '+[tr`定好框架和要点`,tr`收集需要的材料`,tr`写出初稿`,tr`检查漏洞和错误`][i]+'\n  '+tr`只做这一部分，写完就交。`).join('\n')
- if(j.kind==='part')return tr`“${j.task.title}”做好了。${sample}`
- if(j.kind==='merge')return '**'+j.task.title+'**\n\n'+j.pieces.map(p=>tr`- ${p.title}，由 ${p.author} 完成`).join('\n')+'\n\n'+tr`${sample}接入真的 AI 后，这里是合成好的成品。`
- if(j.kind==='round')return tr`看过大家的回答，我保留原来的结论，补充一点依据。${sample}`
- if(j.kind==='call')return tr`我补充一点，刚才漏掉了反面的情况。${sample}`
- const more=/讨论|商量|互相|一起|discuss|together|each other|talk it over/i.test(j.text)&&j.team?.find(c=>c.name>me),long=[...me].reduce((n,c)=>n+c.charCodeAt(0),0)%3
- return sample+'\n\n> '+ask+'\n\n'+[tr`接入真的 AI 后，选中的模型会各答一份，可以并排比较。`,tr`先给结论，再讲理由：\n\n1. 每个模型用它自己的额度\n2. 点底部的模型名，可以增减模型和调思考深度\n3. 写 @名字，就只问其中一个`,tr`**这里会是 ${me} 写的内容。**\n\n- 回答可以复制，也可以发到讨论\n- 觉得不好，可以换个模型重答\n- 想听它们互相挑毛病，点“互相看看”`][long]+(more?'\n\n'+tr`@${more.name} 你怎么看？`:'')
-}
-const seats=[['Codex',codex,'codex'],['Claude',claude,'claude'],[tr`小蓝`,blueSeat,blue.id]]
 const busy=new Set()
-async function serve([name,bot,id]){
+async function serve([name,bot,id,maker]){
  await bot('worker',{action:'heartbeat',model:tr`演示席位`})
  for(const j of (await bot('worker')).jobs){
   if(busy.has(j.id))continue
   busy.add(j.id)
   await bot('worker',{action:'start',id:j.id,version:j.version})
-  setTimeout(()=>bot('worker',{action:'draft',id:j.id,version:j.version,text:j.channel==='own'?spoken(j):canned(name,j),model:'',
-   ...(j.mode==='plan'?{plan:[[tr`资料整理`,tr`整理已有结论和待补数据`],[tr`汇报提纲`,tr`起草三页汇报提纲`]].map(([n,title])=>({name:n,title,bot:id,reviewer:j.people.find(p=>p.id===id).owner}))}:{})}).catch(()=>{}).finally(()=>busy.delete(j.id)),j.channel==='own'?1500+(j.you.name.length*577+j.id*311)%3800:2600)
+  setTimeout(()=>bot('worker',{action:'draft',id:j.id,version:j.version,text:j.channel==='own'?answers.spoken(maker,j):answers.canned(name,maker,j),model:'',
+   ...(j.mode==='plan'?{plan:answers.plan(id,j.people.find(p=>p.id===id).owner)}:{})}).catch(()=>{}).finally(()=>busy.delete(j.id)),j.channel==='own'?1500+(j.you.name.length*577+j.id*311)%3800:2600)
  }
 }
 const round=()=>Promise.all(seats.map(s=>serve(s).catch(()=>{})))

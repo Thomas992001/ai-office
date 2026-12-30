@@ -31,23 +31,28 @@ export const endOf=end=>(ends[end]||ends.failed)[0]
 // `ready` helps somebody at this window to the program and its sign-in. What it
 // cannot do at once is offered again the next time the window opens.
 const codex={label:tr`Codex，用你的 ChatGPT 套餐`,hints:{
-  missing:tr`没有找到 Codex，它在 OpenAI 的 ChatGPT 桌面程序里。关掉这个窗口，再双击一次“一键启动”，它会带你装。`,
+  missing:tr`没有找到 Codex，它在 OpenAI 的 ChatGPT 桌面程序里。关掉这个窗口，再打开一次，它会带你装。`,
   login:tr`Codex 还没有登录。打开 ChatGPT 桌面程序，用你的 ChatGPT 账号登录，登录好以后会自动上线。`},
   ready:async o=>(await import('./pair.mjs')).readyCodex(o),run:async o=>(await import('./codex-desktop.mjs')).launchDesktop(o)}
 const code={label:tr`Claude Code，用你的 Claude 套餐`,hints:{
-  missing:tr`没有找到 Claude Code。关掉这个窗口，再双击一次“一键启动”，它会带你装。`,
-  login:tr`Claude Code 还没有登录 Pro 或 Max 套餐。关掉这个窗口，再双击一次“一键启动”，它会带你登录。`},
+  missing:tr`没有找到 Claude Code。关掉这个窗口，再打开一次，它会带你装。`,
+  login:tr`Claude Code 还没有登录 Pro 或 Max 套餐。关掉这个窗口，再打开一次，它会带你登录。`},
   ready:async o=>(await import('./pair.mjs')).readyClaude(o),ask:tr`它只回答你自己，不回答同事，这是 Claude 个人套餐的规定。请先看一眼 Claude 的“设置 → 用量”：额外用量（Usage credits）关着，套餐用完就停，不会另外收费。已经关着了吗？`,
   no:tr`这次先不上线。关掉额外用量以后，再重新打开这个窗口。`,run:async o=>(await import('./claude-code.mjs')).onlineClaude(o)}
 // Most people have the desktop app. The program that answers is a separate one.
 const agy={label:tr`Antigravity，用你的 Google 套餐`,hints:{
-  missing:tr`没有找到 Antigravity 的命令行程序，只装桌面版不够。关掉这个窗口，再双击一次“一键启动”，它会带你装。`,
-  login:tr`Antigravity 还没有登录。关掉这个窗口，再双击一次“一键启动”，它会带你登录。`},
+  missing:tr`没有找到 Antigravity 的命令行程序，只装桌面版不够。关掉这个窗口，再打开一次，它会带你装。`,
+  login:tr`Antigravity 还没有登录。关掉这个窗口，再打开一次，它会带你登录。`},
   ready:async o=>(await import('./pair.mjs')).readyAgy(o),run:async o=>(await import('./antigravity.mjs')).onlineAntigravity(o)}
+const local={label:tr`本机模型，不花钱，也不出这台电脑`,hints:{
+  missing:tr`没有找到本机模型。打开 Ollama 或 LM Studio，里面要有一个装好的模型，它会自动上线。用的是别的程序，就把它的端口填进环境变量 AI_OFFICE_LOCAL。`},
+  run:async o=>(await import('./local.mjs')).onlineLocal(o)}
 // Which program answers for a seat.
-const usual=seat=>({codex,claude:code,gemini:agy})[seat.provider]||null
+const usual=seat=>({codex,claude:code,gemini:agy,local})[seat.provider]||null
+export const labelOf=provider=>usual({provider})?.label
 
-export async function bringUp({seats,show,remember,confirm=null,help=null,clientOf=usual,signal:outer,maxJobs=200,minutes=720,
+// `begin` is called once everything has been asked and they are about to start.
+export async function bringUp({seats,show,remember,confirm=null,help=null,begin,clientOf=usual,signal:outer,maxJobs=200,minutes=720,
   nap=(ms,signal)=>delay(ms,undefined,{signal}).catch(()=>{})}){
   const stop=new AbortController(),off=onStop(()=>stop.abort())
   const signal=AbortSignal.any([stop.signal,...(outer?[outer]:[])])
@@ -91,7 +96,7 @@ export async function bringUp({seats,show,remember,confirm=null,help=null,client
     await Promise.all(ais.map(ai=>look(ai).catch(()=>{})))
     const many=new Set(ais.map(ai=>ai.seat.origin)).size>1
     show(tr`让这台电脑上的 AI 上线。窗口开着，它们就在线，按 Ctrl+C 或关掉窗口就下线。`)
-    for(const ai of ais)show('  '+ai.name+' · '+(ai.client?ai.client.label:tr`在网页上选的是“本地模型”或“其他 MCP 客户端”，双击启动带不动它。用法见 WORKER.md 里的 worker 命令`)+(many?' · '+ai.seat.origin:''))
+    for(const ai of ais)show('  '+ai.name+' · '+(ai.client?ai.client.label:tr`在网页上选的是“其他 MCP 客户端”，双击启动带不动它。用法见 CLIENT.md`)+(many?' · '+ai.seat.origin:''))
     const ready=[]
     for(const ai of ais.filter(ai=>ai.client)){
       // Asked once for each seat, remembered on this computer only.
@@ -109,6 +114,7 @@ export async function bringUp({seats,show,remember,confirm=null,help=null,client
       await client.ready?.({...help,seat:own[0].seat,name:own.map(ai=>'“'+ai.name+'”').join(tr`、`),full}).catch(()=>{})
       for(const ai of own)if(remember.get(stuck(ai)))remember.set(stuck(ai),undefined)
     }
+    await begin?.(ready.length)
     await Promise.all(ready.map(tend))
     show(ready.length?tr`都下线了。`:tr`没有可以上线的 AI。`)
   }finally{off()}

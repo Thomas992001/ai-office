@@ -41,6 +41,7 @@
 !client.mjs
 !codex-desktop.mjs
 !antigravity.mjs
+!local.mjs
 !pair.mjs
 !up.mjs
 !public/

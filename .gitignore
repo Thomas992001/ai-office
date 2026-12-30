@@ -19,6 +19,15 @@
 !/public/*.webmanifest
 !/docs/
 !/docs/*.webp
+!/docs/*.gif
+# The trial, which a free web page can show as it is
+!/index.html
+!/.nojekyll
+!/try/
+!/try/*.css
+!/try/*.html
+!/try/*.js
+!/try/*.mjs
 !/tests/
 !/tests/*.mjs
 

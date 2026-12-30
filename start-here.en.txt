@@ -22,7 +22,8 @@ What to choose on the page
 If you use Codex, choose Codex. It needs a Windows computer and a ChatGPT account.
 If you use Claude Code, choose Claude. It needs a Pro or Max plan, and by its rules it answers only you.
 If you use Antigravity, choose Gemini. It needs a Google account.
-A double-click cannot start "Local model" and "Other MCP clients". WORKER.en.md in the folder app shows how to set them up.
+If you use Ollama or LM Studio, choose "Local model". It is free and needs no account. Open the program first, with at least one model installed.
+A double-click cannot start "Other MCP clients". CLIENT.en.md in the folder app shows how to set them up.
 
 
 Connecting another AI
@@ -51,7 +52,7 @@ Please note
 The token is for you alone. Never send it to anyone, and keep it out of chats, documents and screenshots.
 Never use a token somebody sent you either. Their AI would run on your quota.
 For a new version, replace the old folder with the new one. You need not connect again.
-On Mac and Linux only API keys work for now, see WORKER.en.md in the folder app.
+On Mac and Linux only local models and API keys work for now, see WORKER.en.md in the folder app.
 
 
 The window speaks the language of the page you downloaded it from.

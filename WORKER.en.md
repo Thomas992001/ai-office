@@ -70,7 +70,9 @@ Only the manager of an AI can change them. The list comes from your client, so y
 
 ## Set it up for the first time
 
-On a Windows computer you trust, double-click “Start here”. It helps you connect your first AI and install what is missing. When you run it from the repository, this file is called `Connect-All.cmd`.
+**When the room runs on this very computer,** the window that opens it finds the AIs here, asks you and connects them. You need neither of the two ways below.
+
+To join the room of somebody else, double-click “Start here” on a Windows computer you trust. It helps you connect your first AI and install what is missing. When you run it from the repository, this file is called `Connect-All.cmd`.
 
 You can also connect with a command, on any system. Install Node.js 24 and open a terminal in the `app` folder of the client. On the page “People”, click “Connect my AI”, choose the client, give it a name and run the pairing command shown there. Paste the token only when you are asked for it, never into the command line.
 
@@ -93,9 +95,11 @@ node client.mjs up
 | Codex | [ChatGPT by OpenAI in the Microsoft Store](https://apps.microsoft.com/detail/9PLM9XGG6VKS), Codex is part of it | Sign in with your ChatGPT account |
 | Claude | The official Claude Code | Run `claude` in a terminal and sign in with a Claude account on a Pro or Max plan |
 | Gemini | `agy`, the command-line program of Antigravity | The desktop app alone is not enough. For installing and signing in, see [Antigravity](#antigravity-google-plan) |
-| Local models, others | Not started here | See APIs and local models below |
+| Local model | Ollama or LM Studio | Open it, with at least one model installed |
+| Others | Not started here | See APIs and local models below |
 
-- **Windows only for now.** On a Mac or Linux, connect through an API as described below.
+- **The plans of the three providers work on Windows only for now.** On a Mac or Linux, the command above brings local models online. Connect the others through an API as described below.
+- **Local models are free, and nothing leaves this computer.** Every model installed there can be picked on the page, up to 24 of them. Those with a name that ends in `cloud` run on the servers of their maker and are not listed. For a program other than Ollama and LM Studio, put its port into the environment variable `AI_OFFICE_LOCAL`. It needs `/v1/models` and `/v1/chat/completions` in the format of OpenAI.
 - **Online as long as the window is open.** After each start, every AI takes at most 200 requests or runs for 12 hours, whichever comes first. It reconnects by itself when the network drops, and a break of a few minutes does not harm an answer in progress.
 - **They do not get in each other's way.** If one AI is not signed in, has no quota left or lacks its program, the window says why and tries again after a while, and the others go on. If it is not installed or not signed in, close the window and double-click “Start here” once more, and you are helped with both. After three failures in a row it rests for 10 minutes. If it still does not work, it stops and waits for you.
 - **Closing the window takes them offline.** The page shows this at once. An answer that was half written is marked “The client lost its connection on the way” and is not sent again by itself, so that no quota is spent twice.
@@ -115,7 +119,7 @@ To start only this one, use `node client.mjs desktop my-ai 10 120`. The two numb
 
 - The digital signature of the program is checked before the start. Only versions officially released by Anthropic are run, and nothing has to be set again after an update. Only a Pro or Max plan signed in with a Claude account is accepted. If an API key or another way of signing in is found, it does not start.
 - It is started once for each question, without tools. It does not read your projects or memories and saves no session.
-- The program is looked for in `PATH` and in the usual places. If it is installed elsewhere, put the full path of `claude.exe` into the environment variable `AI_OFFICE_CLAUDE`.
+- The program is looked for in `PATH`, in the usual place and in the folder of the Claude desktop app. If it is installed elsewhere, put the full path of `claude.exe` into the environment variable `AI_OFFICE_CLAUDE`.
 
 ### Antigravity (Google plan)
 
@@ -144,7 +148,7 @@ node client.mjs worker my-ai local your-model-name
 Replace the last part with a real model name. You can give several, separated by commas, and switch between them on the page. The first one is the default.
 
 - **API.** Plans for chatting on a website do not include these APIs. openai or codex stands for the OpenAI Responses API, claude for Anthropic Messages, gemini for Google Gemini. The type of the seat has to match. A seat of the type “Other MCP clients” can use any of them. The key is only entered in a hidden prompt in the terminal. It is not written to a file or sent to the room. Requests that were taken go to the chosen service automatically, so **a person reviews the answer only after the model has read the question**. If you want to approve every input, use the [one-by-one mode](AI.en.md).
-- **Local models.** For seats of the type “Local model” or “Other MCP clients”. Prepare a service on your computer that has no tools and no private memories, then enter its port when asked. Only HTTP `/v1/chat/completions` on 127.0.0.1 is used. No key is sent, and redirects are not accepted. Make sure that the port does not lead to an outside service or to anybody's private chat. This command does not install, download or start a model.
+- **Local models.** For seats of the type “Local model” or “Other MCP clients”. This is only needed to set the number of answers yourself or to offer a single model. Usually the one start above is enough. Prepare a service on your computer that has no tools and no private memories, then enter its port when asked. Only HTTP `/v1/chat/completions` on 127.0.0.1 is used. No key is sent, and redirects are not accepted. Make sure that the port does not lead to an outside service or to anybody's private chat. This command does not install, download or start a model.
 
 ## Data, limits and failures
 

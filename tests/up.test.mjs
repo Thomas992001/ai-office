@@ -110,11 +110,11 @@ async function all(list,{confirm=null,help=null,memory={},cancel,pass}={}){
 test('every AI goes online by itself, and trouble with one does not stop the others',async()=>{
   let n=0
   const r=await all([{alias:'one',name:'Codex\u001b[2J',run:script('count')},{alias:'two',look:()=>++n>1&&n<6?lost:null,run:script('time')},
-    {alias:'again',me:'one',run:script('count')},{alias:'local',provider:'local'},{alias:'gone',run:script(Object.assign(Error('x'),{status:401}))}])
+    {alias:'again',me:'one',run:script('count')},{alias:'other',provider:'other'},{alias:'gone',run:script(Object.assign(Error('x'),{status:401}))}])
   assert.deepEqual(r.runs,{one:1,two:1,gone:1});assert.deepEqual(r.naps,[5000,10000,20000,40000])
   assert.deepEqual(r.lines('two'),[endOf('offline'),endOf('time')],'the same trouble is told once')
   assert.deepEqual(r.lines('Codex[2J'),[endOf('count')]);assert.deepEqual(r.lines('gone'),[endOf('gone')])
-  assert.match(r.shown.find(s=>s.startsWith('  local')),/worker/);assert.equal(r.shown.at(-1),'都下线了。')
+  assert.match(r.shown.find(s=>s.startsWith('  other')),/CLIENT/);assert.equal(r.shown.at(-1),'都下线了。')
 })
 test('it waits longer each time, tries again when that can help, and gives up when it cannot',async t=>{
   let r=await all([{alias:'a',look:()=>lost,run:script('count')}],{cancel:9})
@@ -191,6 +191,9 @@ test('Claude Code is found wherever it was put, the newest first, and only its p
   const desktop=put(...app,'2.1.100','bb','claude.exe'),native=put('.local','bin','claude.exe'),path=put('tools','claude.exe'),own=put('elsewhere','claude.exe')
   const env={PATH:dirname(path)+';relative;'+dirname(path),APPDATA:join(home,'roaming')}
   assert.deepEqual(claudePlaces(env,home),[path,native,desktop])
+  // The app from the store keeps it elsewhere, and a newer one elsewhere again.
+  const local=(...p)=>put('local',...p,'claude-code','3.0.1','cc','claude.exe'),packed=local('Packages','Claude_pzs8sxrjxfjjc','LocalCache','Roaming','Claude'),now=local('Claude-Data','claude_pzs8sxrjxfjjc')
+  assert.deepEqual(claudePlaces({...env,LOCALAPPDATA:join(home,'local')},home),[path,native,now,packed,desktop]);assert(claudeThere({LOCALAPPDATA:join(home,'local')},empty))
   // The one its owner named comes before all others.
   assert.deepEqual(claudePlaces({...env,AI_OFFICE_CLAUDE:own},home),[own,path,native,desktop])
   assert.deepEqual(claudePlaces({AI_OFFICE_CLAUDE:'claude.exe'},empty),[])

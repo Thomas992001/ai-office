@@ -4,7 +4,7 @@ import {icon} from './icons.js'
 import {lang} from './lang.js'
 import {markdown,paint} from './markdown.js'
 import {qr} from './qr.js'
-import {S,F,on,api,user,channel,pathOf,people,bots,admin,working,isDot,modelOf,presence,present,file,link,library,refresh,openChannels,mood,reachOf} from './store.js'
+import {S,F,on,api,user,channel,pathOf,people,bots,myBots,admin,beside,working,isDot,modelOf,presence,present,file,link,library,refresh,openChannels,mood,reachOf} from './store.js'
 import {act,run,toast,good,dialog,ask,menu,field,secretField,choose,empty,flag,fault} from './ui.js'
 import {avatar,fileMark,fileNote,isImage,isText,extOf,versions,ownerLine,nameLine,taskRow,lookOf,busyWith,seat as kindOf} from './parts.js'
 import {mascot,seat,spare,den} from './art.js'
@@ -155,13 +155,14 @@ export function openPerson(id){
  h.body.addEventListener('click',e=>{if(e.target.closest('[data-act]:not([data-act=model])'))setTimeout(()=>h.close(),0)})
  $('#cardmore',h.el)?.addEventListener('click',e=>menu(e.currentTarget,more,{align:'end'}))
 }
-const providers=[['codex','Codex',tr`用 ChatGPT 套餐`],['claude','Claude',tr`Claude Code，用 Claude 套餐`],['gemini','Gemini',tr`Antigravity，用 Google 套餐`],['local',tr`本地模型`,tr`Ollama 等，要用命令启动`],['other',tr`其他 MCP 客户端`,tr`要自己配置，不能双击启动`]]
+const providers=[['codex','Codex',tr`用 ChatGPT 套餐`],['claude','Claude',tr`Claude Code，用 Claude 套餐`],['gemini','Gemini',tr`Antigravity，用 Google 套餐`],['local',tr`本地模型`,tr`Ollama 或 LM Studio，不花钱`],['other',tr`其他 MCP 客户端`,tr`要自己配置，不能双击启动`]]
 // Antigravity's desktop app does not answer from here, its command line program does.
 const agySteps=html`<p>${tr`Antigravity 只装桌面版不够，还要装它的命令行程序。打开 PowerShell，先后运行这两行，第二行会让你登录 Google 账号。`}</p>${copyRow(tr`安装`,'irm https://antigravity.google/cli/install.ps1 | iex')}${copyRow(tr`登录`,'& "$env:LOCALAPPDATA\\agy\\bin\\agy.exe" login')}`
 const command=(id)=>'node client.mjs setup '+id+' '+(S.external||location.origin)
-// Programs its owner is signed in to all start together. An API or a model on
-// the own computer needs a name and a price tag, so those start one by one.
-const plan=u=>['codex','claude','gemini'].includes(u.provider),together='node client.mjs up'
+// Programs its owner is signed in to and models on the own computer all start
+// together. An API needs a key and has a price, so those start one by one.
+const plan=u=>['codex','claude','gemini'].includes(u.provider),quick=u=>plan(u)||u.provider==='local',together='node client.mjs up'
+const programs={codex:'Codex',claude:'Claude Code',gemini:'Antigravity',local:'Ollama / LM Studio'}
 const alone=u=>tr`node client.mjs worker ${u.id} ${plan(u)?u.provider:'local'} 模型名`
 export function copyRow(label,text,secret=false){return html`<div class="copyrow"><span>${label}</span><code class="${secret?'secretcode':''}">${text}</code><button type="button" class="btn small" data-act="copytext" data-text="${text}">${icon('copy',14)}${tr`复制`}</button></div>`}
 const download=html`<a class="btn small" href="${'/api/client?lang='+lang}" download>${icon('download',15)}${tr`下载客户端`}</a>`
@@ -169,10 +170,14 @@ const download=html`<a class="btn small" href="${'/api/client?lang='+lang}" down
 // installs what is missing and helps with signing in.
 function pairing(u,token){
  const secret=html`${copyRow(tr`令牌`,token,true)}<p class="warnline">${icon('warn',15)}${tr`只显示这一次。不要发到聊天、文档或截图里。`}</p>`
- const byHand=html`<ol class="steps"><li><b>${tr`准备电脑`}</b><p>${tr`装好 Node.js 24 或更新的版本，${download} 并解压，在里面的 app 文件夹打开终端。详细步骤在 CLIENT.md。`}</p>${u.provider==='gemini'?agySteps:none}</li><li><b>${tr`运行配对命令`}</b>${copyRow(tr`命令`,command(u.id))}</li><li><b>${tr`按提示粘贴席位令牌`}</b>${plan(u)?html`<p>${tr`就是上面那个令牌。`}</p>`:secret}</li><li><b>${tr`让它上线`}</b>${copyRow(tr`命令`,plan(u)?together:alone(u))}<p>${plan(u)?tr`这条命令只支持 Windows。用 Mac 或 Linux，请看 WORKER.md 里的 API 接入。`:tr`把“模型名”换成真实的模型名称。窗口保持打开，它就会显示在线。`}</p></li></ol>`
- dialog({title:tr`连接 ${u.name}`,cancel:'',submit:tr`我已保存，完成`,stay:true,body:!plan(u)?byHand:html`${narrow()?html`<p class="lead">${tr`这几步要在放 AI 的那台 Windows 电脑上做。用电脑打开工作群，再来接入，复制令牌才方便。`}</p>`:none}
+ const byHand=html`<ol class="steps"><li><b>${tr`准备电脑`}</b><p>${tr`装好 Node.js 24 或更新的版本，${download} 并解压，在里面的 app 文件夹打开终端。详细步骤在 CLIENT.md。`}</p>${u.provider==='gemini'?agySteps:none}</li><li><b>${tr`运行配对命令`}</b>${copyRow(tr`命令`,command(u.id))}</li><li><b>${tr`按提示粘贴席位令牌`}</b>${quick(u)?html`<p>${tr`就是上面那个令牌。`}</p>`:secret}</li><li><b>${tr`让它上线`}</b>${copyRow(tr`命令`,quick(u)?together:alone(u))}<p>${plan(u)?tr`这条命令只支持 Windows。用 Mac 或 Linux，请看 WORKER.md 里的 API 接入。`:quick(u)?tr`先打开 Ollama 或 LM Studio。窗口保持打开，它就会显示在线。`:tr`把“模型名”换成真实的模型名称。窗口保持打开，它就会显示在线。`}</p></li></ol>`
+ const steps=html`${narrow()?html`<p class="lead">${tr`这几步要在放 AI 的那台 Windows 电脑上做。用电脑打开工作群，再来接入，复制令牌才方便。`}</p>`:none}
   <ol class="steps"><li><b>${tr`下载客户端，解压到一个固定的文件夹`}</b><p>${tr`${download}　以前下载过的可以跳过。`}</p></li><li><b>${tr`复制令牌`}</b>${secret}</li><li><b>${tr`打开文件夹，双击“一键启动”`}</b><p>${tr`已经开着的话，先关掉再双击。它会认出刚复制的令牌，输入 y 确认。缺什么程序它会带你装，再带你登录。看到“在线了”就好，窗口不要关。`}</p></li></ol>
-  <details class="more"><summary>${tr`想用命令，或者不是 Windows`}</summary>${byHand}</details>`})
+  <details class="more"><summary>${tr`想用命令，或者不是 Windows`}</summary>${byHand}</details>`
+ // The window that opened this room looks for them by itself, one of each kind.
+ const near=quick(u)&&beside()&&!myBots().some(b=>b.id!==u.id&&b.provider===u.provider&&b.paired)
+ dialog({title:tr`连接 ${u.name}`,cancel:'',submit:near?tr`知道了`:tr`我已保存，完成`,stay:!near,body:!quick(u)?byHand:!near?steps:html`<ol class="steps"><li><b>${tr`关掉开群的那个窗口`}</b><p>${tr`网页留着就好，群也还开着。`}</p></li><li><b>${tr`再双击一次 Open.cmd，看到问题就输入 y`}</b><p>${tr`它会找到这台电脑上的 ${programs[u.provider]}，接好就上班。没有问起它，就是这台电脑上还没装。用命令开群的，就再运行一次那行命令。`}</p></li></ol>
+  <details class="more"><summary>${tr`它在别的电脑上`}</summary>${steps}</details>`})
 }
 const here=html`<p class="warnline">${icon('warn',15)}${tr`现在只能从本机访问。部署到 HTTPS 网址后，其他设备才能打开。`}</p>`
 act({
@@ -195,7 +200,7 @@ act({
  },
  howai({id}){
   const u=user(id);if(isDot(u))return go('settings/dot')
-  dialog({title:tr`让 ${u.name} 上线`,cancel:'',submit:tr`知道了`,body:html`<ol class="steps">${plan(u)?html`<li><b>${rich`在配对过的 Windows 电脑上，双击<span class="nobr">“一键启动”</span>`}</b><p>${tr`它在解压出来的客户端文件夹里。找不到就再下载一份，配对过的 AI 不用重新配对。`}</p><p>${download}</p></li><li><b>${tr`窗口开着就行`}</b><p>${tr`这台电脑上配对过的 AI 会一起上线，用的是你已经登录的套餐。断网会自己重连，开一次最多 12 小时。`}</p></li>`:
+  dialog({title:tr`让 ${u.name} 上线`,cancel:'',submit:tr`知道了`,body:html`<ol class="steps">${quick(u)?html`${beside()?html`<li><b>${tr`在开群的电脑上，双击 Open.cmd`}</b><p>${tr`接在这台电脑上的 AI 会一起上线。接在别的电脑上的，就在那台电脑上双击“一键启动”。用命令开群的，就再运行一次那行命令。`}</p></li>`:html`<li><b>${rich`在配对过的 Windows 电脑上，双击<span class="nobr">“一键启动”</span>`}</b><p>${tr`它在解压出来的客户端文件夹里。找不到就再下载一份，配对过的 AI 不用重新配对。`}</p><p>${download}</p></li>`}<li><b>${tr`窗口开着就行`}</b><p>${plan(u)?tr`这台电脑上配对过的 AI 会一起上线，用的是你已经登录的套餐。断网会自己重连，开一次最多 12 小时。`:tr`Ollama 或 LM Studio 也要开着。断网会自己重连，开一次最多 12 小时。`}</p></li>`:
    html`<li><b>${tr`在配对过的电脑上运行`}</b>${copyRow(tr`命令`,alone(u))}</li><li><b>${tr`窗口开着就行`}</b><p>${tr`把“模型名”换成真实的模型名称，可以写几个，用逗号隔开。`}</p></li>`}
    <li><b>${tr`在讨论里 @ ${u.name}，或者私下找它`}</b><p>${tr`用哪个模型、想多深，在输入框上方换，只有你能换。讨论里的回复先给你看，确认后才发布给大家。`}</p></li></ol>
    ${plan(u)?html`<p class="hintline">${u.provider==='codex'?tr`同事来问，你同意一条它才答一条。想让同事按你定的次数直接找它，或者用的是 Mac、Linux，就用 API 密钥接入，按量计费。`:tr`这类个人套餐按服务商的规定只能由你自己使用，同事问不了它。想让同事按你定的次数直接找它，或者用的是 Mac、Linux，就用 API 密钥接入，按量计费。`}</p>${copyRow('API',alone(u))}`:none}`})

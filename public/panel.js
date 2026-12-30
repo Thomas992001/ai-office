@@ -116,13 +116,14 @@ act({
  mutech:async({id})=>{const on=!S.reads[id]?.muted;await setRead({channel:id,muted:on});good(on?tr`已静音，只有提到你时才提醒`:tr`已恢复提醒`)},
  newchannel:({parent})=>newChannel(parent||''),
  tasksin({id}){run('taskscope',{id})},filesin({id}){run('filescope',{id})},
+ exportchat({id}){location.href='/api/export?channel='+id+'&east='+-new Date().getTimezoneOffset()},
  chmenu({id},b){
   const c=channel(id),mine=canChange(c),r=S.reads[id]||{}
   menu(b,[
    ['check',tr`全部标为已读`,async()=>{if(c.last)await setRead({channel:id,id:c.last})}],
    ['star',r.starred?tr`取消收藏{#star}`:tr`收藏频道`,()=>run('star',{id})],[r.muted?'bell':'mute',r.muted?tr`恢复提醒`:tr`静音`,()=>run('mutech',{id})],
    ['link',tr`复制频道链接`,async()=>{if(await copy(location.origin+'/#/chat/'+id))good(tr`链接已复制，仅群成员可打开`)}],
-   ['download',tr`导出聊天记录`,()=>{location.href='/api/export?channel='+id+'&east='+-new Date().getTimezoneOffset()},{hint:tr`Markdown 文件`}],
+   ['download',tr`导出聊天记录`,()=>run('exportchat',{id}),{hint:tr`Markdown 文件`}],
    !c.parent&&!c.archived&&!meetingOf(id)&&['plus',tr`新建子频道`,()=>newChannel(id)],
    mine&&!c.archived&&'-',mine&&!c.archived&&['edit',tr`编辑频道`,()=>editChannel(c)],
    mine&&!c.archived&&id!=='general'&&['archive',tr`归档频道`,()=>run('archive',{id}),{danger:true}],

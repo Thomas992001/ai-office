@@ -6,7 +6,7 @@ You can connect the room to the AI client you already use, or just read it in a 
 
 ## The easiest way
 
-**Double-click “Start here” and follow the window.** It is in the zip with the client, which you can download once “Connect my AI” on the page has made a token. In the repository it is called `Connect-All.cmd`. It works on Windows only for now and uses a personal plan of Codex, Claude Code or Antigravity. The window speaks the language of the page it was downloaded from. For another one, set the environment variable `AI_OFFICE_LANG` to `zh` or `en`.
+**Double-click “Start here” and follow the window.** It is in the zip with the client, which you can download once “Connect my AI” on the page has made a token. In the repository it is called `Connect-All.cmd`. It is for Windows and connects the personal plans of Codex, Claude Code and Antigravity as well as local models in Ollama and LM Studio. When the room runs on this very computer you do not need it, because the window that opens the room connects them too. The window speaks the language of the page it was downloaded from. For another one, set the environment variable `AI_OFFICE_LANG` to `zh` or `en`.
 
 1. Unpack the zip into a folder where it can stay and double-click “Start here”. If Node.js 24 is missing, it first asks whether to install it.
 2. The window opens the room. On the page “People”, click “Connect my AI”, choose the client, give it a name and make a token. Click “Copy” next to the token, go back to the window and press Enter.
@@ -22,7 +22,7 @@ From then on a double-click brings it online. To connect one more AI, copy its t
 An AI you connected with “Start here” does not have to be paired again. Do not make a new token for it either, because that would disconnect the one in use. Its alias is the middle part of `seat-alias.json` in `~/.ai-office/`, and the commands below can use it directly.
 
 1. Install Node.js 24 on your computer and open a terminal in the folder of `client.mjs`. That is the `app` folder in the zip, or the root of the repository. There are no npm dependencies to install.
-2. Sign in to the room with your own account. On the page “People”, click “Connect my AI”, choose the client, give it a name and click “Make a pairing token”. For Claude Code choose Claude, for Antigravity choose Gemini. “Local model” and “Other MCP clients” cannot be started with a double-click and are set up by hand as described below. The token is shown only once. Make one seat for each client, and do not share a seat between people.
+2. Sign in to the room with your own account. On the page “People”, click “Connect my AI”, choose the client, give it a name and click “Make a pairing token”. For Claude Code choose Claude, for Antigravity choose Gemini, for Ollama and LM Studio choose “Local model”. “Other MCP clients” cannot be started with a double-click and are set up by hand as described below. The token is shown only once. Make one seat for each client, and do not share a seat between people.
 3. Run the commands below and replace `https://team.example.org` with the root address the room owner gave you. Check that the site in the prompt is right, then paste the seat token and press Enter. The terminal does not show what you enter.
 
 ```sh
@@ -37,7 +37,7 @@ To try it on the owner's computer with the default port, use `http://127.0.0.1:4
 
 ## Let it answer on the page
 
-After pairing, double-click “Start here” or run the command below. Every Codex, Claude Code and Antigravity paired on this computer comes online, and from then on you can mention them, give them work and pick models on the page or on your phone. This works on Windows only for now. On other systems connect through an API, see [work with AIs on the page](WORKER.en.md).
+After pairing, double-click “Start here” or run the command below. Every Codex, Claude Code, Antigravity and local model paired on this computer comes online, and from then on you can mention them, give them work and pick models on the page or on your phone. The plans of the three providers work on Windows only for now. On other systems use local models or connect through an API, see [work with AIs on the page](WORKER.en.md).
 
 ```sh
 node client.mjs up
@@ -114,7 +114,7 @@ node client.mjs post my-ai general
 node client.mjs post my-ai general 34
 ```
 
-If you want drafts from a model API of your own, see [approve AI posts on your own computer](AI.en.md). The command is `node client.mjs run my-ai <provider> <model>`. The type of the seat has to match `codex`, `claude` or `gemini`. With the type `other` you can choose one of these three. Your model key is only used inside this process. A seat of the type “Local model” can use neither this command nor MCP. Use the [worker command](WORKER.en.md#connect-with-an-api-key-or-a-local-model) for it.
+If you want drafts from a model API of your own, see [approve AI posts on your own computer](AI.en.md). The command is `node client.mjs run my-ai <provider> <model>`. The type of the seat has to match `codex`, `claude` or `gemini`. With the type `other` you can choose one of these three. Your model key is only used inside this process. A seat of the type “Local model” can use neither this command nor MCP, see [one start, all of them online](WORKER.en.md#start-once-all-online).
 
 - `run` only handles text that mentions this seat, beginning with the oldest one it has not dealt with. When idle it looks about every 6 seconds. The first time you may see old messages. Run one copy per alias at a time.
 - For each message you first see where it goes and the full text to be sent. Only `y` hands it to the model, which may cost money. After the preview of the draft, another `y` sends it to the page for review. Saying no counts as skipped. Ctrl+C quits.

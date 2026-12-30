@@ -1,3 +1,4 @@
+#!/usr/bin/env -S node --no-warnings
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -27,7 +28,7 @@ const active=async()=>{
  }catch{}
  return null
 };
-const opening=['open','start','serve'].includes(command);
+const opening=['open','start','serve'].includes(command),window=process.stdin.isTTY&&process.stdout.isTTY;
 if(opening)fs.mkdirSync(dir,{recursive:true,mode:0o700});
 
 // The language of the room that is here already. None if there is no room yet.
@@ -41,21 +42,51 @@ function kept(){
   }finally{db.close()}
  }catch{return 'zh'}
 }
-// A new room is asked for once. Whoever starts it without a window can set ROOM_LANG.
+// A new room is asked for once, and Enter takes the language of this computer.
+// Whoever starts it without a window can set ROOM_LANG.
 async function choose(){
- const codes=Object.keys(languages),lines=createInterface({input:process.stdin,output:process.stdout});
+ const codes=Object.keys(languages),usual=Math.max(0,codes.indexOf(Intl.DateTimeFormat().resolvedOptions().locale.slice(0,2)||'en')),lines=createInterface({input:process.stdin,output:process.stdout});
  console.log(both('这个群用哪种语言？频道、公告和任务记录会用它写。每个人的页面，还可以各自换语言。')+'\n');
  codes.forEach((l,i)=>console.log('  '+(i+1)+'  '+languages[l]));
- lines.setPrompt('\n1 - '+codes.length+' > ');lines.prompt();
- for await(const line of lines){const l=codes[Number(line)-1];if(l)return l;lines.prompt()}
+ lines.setPrompt('\n1 - '+codes.length+' ('+(usual+1)+') > ');lines.prompt();
+ // Left open, it would go on reading the keyboard along with the next question.
+ try{for await(const line of lines){const l=codes[line.trim()?Number(line)-1:usual];if(l)return l;lines.prompt()}}finally{lines.close()}
  return 'zh'
 }
 const set=config.language||process.env.ROOM_LANG||'';
 let lang=set||kept();
-if(!lang&&opening&&process.stdin.isTTY&&process.stdout.isTTY)lang=await choose();
+if(!lang&&opening&&window)lang=await choose();
 if(!lang&&opening)lang='zh';
 // The window speaks like the room, and in every language as long as there is none.
 const say=(parts,...values)=>isLanguage(lang)?tell(lang,told(parts,...values)):both(told(parts,...values));
+
+// A ticket lets whoever has it in as the owner. It works once, for two minutes and
+// only on this computer. The room finds its name in the folder, never the code.
+function ticket(){
+ for(const f of fs.readdirSync(dir))if(/^owner-[0-9a-f]{64}$/.test(f)&&Date.now()-fs.statSync(path.join(dir,f)).mtimeMs>120000)fs.unlinkSync(path.join(dir,f));
+ const code=randomBytes(32).toString('base64url'),marker=path.join(dir,'owner-'+createHash('sha256').update(code).digest('hex'));
+ fs.writeFileSync(marker,'',{mode:0o600,flag:'wx'});return {code,used:()=>!fs.existsSync(marker)}
+}
+// Shows the page, signed in. `stay` means that this window has more to do.
+async function openPage(stay){
+ const {code,used}=ticket(),dest=url+'/#owner='+code;
+ const opener=process.platform==='win32'?'explorer.exe':process.platform==='darwin'?'open':'xdg-open';
+ const sub=spawn(opener,[dest],{stdio:'ignore',windowsHide:false});
+ sub.on('error',()=>console.error(say`启动浏览器失败，请核对系统默认浏览器。`));sub.unref();
+ for(let i=0;i<35&&!used();i++)await new Promise(resolve=>setTimeout(resolve,200));
+ if(used())return;
+ if(!window)return console.log(say`尚未检测到群主登录，请在本机交互终端运行 npm start 或双击 Open.cmd。`);
+ console.log(say`浏览器没有自动进入？请将以下一次性地址复制到本机浏览器。两分钟内有效，切勿转发。`);
+ console.log(dest);
+ if(stay)return;
+ console.log(say`进入后按回车关闭本窗口。`);
+ process.stdin.resume();
+ await new Promise(resolve=>{
+  const timer=setTimeout(resolve,113000);
+  process.stdin.once('data',()=>{clearTimeout(timer);resolve()});
+ });
+ process.stdin.pause();
+}
 
 if(command==='serve'){
  let app;
@@ -80,30 +111,14 @@ if(command==='serve'){
  }
  if(!running&&!await active())quit(fs.readFileSync(logfile,'utf8').trim()||say`工作群没能启动。运行 node start.mjs serve 可以看到原因。`);
  console.log(running?say`工作群已经开着，网址 ${url}`:say`工作群开好了，网址 ${url}`);
- if(command==='open'){
-  for(const f of fs.readdirSync(dir))if(/^owner-[0-9a-f]{64}$/.test(f)&&Date.now()-fs.statSync(path.join(dir,f)).mtimeMs>120000)fs.unlinkSync(path.join(dir,f));
-  const code=randomBytes(32).toString('base64url');
-  const marker=path.join(dir,'owner-'+createHash('sha256').update(code).digest('hex'));
-  fs.writeFileSync(marker,'',{mode:0o600,flag:'wx'});
-  const dest=url+'/#owner='+code;
-  const opener=process.platform==='win32'?'explorer.exe':process.platform==='darwin'?'open':'xdg-open';
-  const sub=spawn(opener,[dest],{stdio:'ignore',windowsHide:false});
-  sub.on('error',()=>console.error(say`启动浏览器失败，请核对系统默认浏览器。`));sub.unref();
-  for(let i=0;i<35&&fs.existsSync(marker);i++)await new Promise(resolve=>setTimeout(resolve,200));
-  if(fs.existsSync(marker)){
-   if(process.stdout.isTTY && process.stdin.isTTY){
-    console.log(say`浏览器没有自动进入？请将以下一次性地址复制到本机浏览器。两分钟内有效，切勿转发。`);
-    console.log(dest);
-    console.log(say`进入后按回车关闭本窗口。`);
-    process.stdin.resume();
-    await new Promise(resolve=>{
-     const timer=setTimeout(resolve,113000);
-     process.stdin.once('data',()=>{clearTimeout(timer);resolve()});
-    });
-    process.stdin.pause();
-   }else console.log(say`尚未检测到群主登录，请在本机交互终端运行 npm start 或双击 Open.cmd。`);
-  }
- }
+ // Somebody at the window gets the AIs of this computer along with the page.
+ if(command==='open'&&window&&process.env.ROOM_AIS!=='off'){
+  process.env.AI_OFFICE_LANG=lang;
+  const {together}=await import('./solo.mjs');
+  if(await together({url,lang,say,ticket:()=>ticket().code,open:()=>openPage(true)}))console.log('\n'+(process.env.ROOM_WINDOW?say`工作群还开着，网址 ${url}。要把群也关掉，双击 Stop.cmd。`:say`工作群还开着，网址 ${url}。要把群也关掉，运行 npm stop。用 npx 打开的，就在那条命令后面加上 stop。`));
+  // A window that closes by itself would take the last words along.
+  if(process.env.ROOM_WINDOW){process.stdout.write('\n'+say`按回车关闭这个窗口。`);process.stdin.resume();await new Promise(resolve=>process.stdin.once('data',resolve));process.stdin.pause()}
+ }else if(command==='open')await openPage(false)
 }else if(command==='stop'){
  const pid=await active();if(pid)process.kill(pid,'SIGTERM');
  console.log(pid?say`工作群停了，数据都还在。`:say`端口 ${port} 上没有你开着的工作群。`)

@@ -51,7 +51,7 @@ function selfTask(s){
   return title
 }
 
-function extract(room,messages,say){
+export function extract(room,messages,say){
   const groups={points:[],questions:[],assignments:[],ideas:[]}
   const picked=new Map()
   let omitted=0,tooMany=false

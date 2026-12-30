@@ -1,0 +1,16 @@
+/* A strip above the sample room says what this is. The room gets the height that
+   is left. Everything else looks as it does in ../public/style.css. */
+:root{--trybar:44px}
+body{padding-top:var(--trybar)}
+#app,.shell{height:calc(var(--vh,100dvh) - var(--trybar))}
+.splash{height:100%;align-content:center;gap:18px;color:var(--ink2)}.splash p{max-width:36ch;text-align:center}
+.trybar{position:fixed;inset:var(--top,0px) 0 auto;z-index:10;display:flex;align-items:center;gap:10px;height:var(--trybar);padding:0 10px 0 16px;color:var(--ink2);font-size:.8125rem}
+.trybar p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trybar :is(.btn,.linkbtn,.tag){flex:none}.trybar .btn.small{height:28px}.trybar .linkbtn{padding:0 6px}
+.ours section{padding-top:16px;border-top:1px solid var(--line)}.ours section p{margin:2px 0 10px;color:var(--ink2);font-size:.844rem}.ours footer small{color:var(--ink3);font-size:.8125rem}
+@media(max-width:819px){
+ :root{--trybar:42px}
+ .shell,.panel{inset:calc(var(--top,0px) + var(--trybar)) 0 auto}.panel{height:calc(var(--vh,100dvh) - var(--trybar))}
+ .trybar{gap:6px;padding:0 8px 0 14px;border-bottom:1px solid var(--line);background:var(--paper)}.trybar .btn.small{height:30px;padding:0 10px;font-size:.8125rem}
+ /* The keyboard leaves little room. */
+ .typing{--trybar:0px}.typing .trybar{display:none}
+}

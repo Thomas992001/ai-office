@@ -62,6 +62,10 @@ export function agyProgram(env=process.env){
   return [env.AI_OFFICE_AGY,...found,env.LOCALAPPDATA&&join(env.LOCALAPPDATA,'agy','bin','agy.exe')]
     .find(exe=>exe&&isAbsolute(exe)&&/\\agy\.exe$/i.test(exe)&&existsSync(exe))
 }
+// Most people have the desktop app or the IDE. Neither of them can answer from here,
+// but both show that somebody uses Antigravity on this computer.
+export const agyDesktop=(env=process.env)=>process.platform==='win32'&&!!env.LOCALAPPDATA&&
+  ['Antigravity','Antigravity IDE'].some(name=>existsSync(join(env.LOCALAPPDATA,'Programs',name,name+'.exe')))
 // Runs it in an empty folder, with nothing but the basics of this shell.
 function runner(exe){
   const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>

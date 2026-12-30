@@ -485,6 +485,10 @@ export default {
  '工作群没能启动。运行 node start.mjs serve 可以看到原因。': 'The room could not start. Run node start.mjs serve to see why.',
  '工作群已经开着，网址 {0}': 'The room is open already, at {0}',
  '工作群开好了，网址 {0}': 'The room is open, at {0}',
+ '工作群已经开着，网址 {0}': 'The room is open already, at {0}',
+ '工作群还开着，网址 {0}。要把群也关掉，双击 Stop.cmd。': 'The room is still open, at {0}. To close it as well, double-click Stop.cmd.',
+ '工作群还开着，网址 {0}。要把群也关掉，运行 npm stop。用 npx 打开的，就在那条命令后面加上 stop。': 'The room is still open, at {0}. To close it as well, run npm stop. If you opened it with npx, put stop at the end of that command.',
+ '按回车关闭这个窗口。': 'Press Enter to close this window.',
  '启动浏览器失败，请核对系统默认浏览器。': 'The browser did not open. Please check which one is the default on this computer.',
  '浏览器没有自动进入？请将以下一次性地址复制到本机浏览器。两分钟内有效，切勿转发。': 'Not in yet? Copy this one-time address into the browser on this computer. It works for two minutes. Never pass it on.',
  '进入后按回车关闭本窗口。': 'Once you are in, press Enter to close this window.',
@@ -492,6 +496,21 @@ export default {
  '工作群停了，数据都还在。': 'The room has stopped. All its data is still there.',
  '端口 {0} 上没有你开着的工作群。': 'You have no room open on port {0}.',
  '用法：node start.mjs open、start、serve 或 stop': 'Use: node start.mjs open, start, serve or stop',
+
+ // solo.mjs
+ '这台电脑上有可以上班的 AI：': 'These AIs are on this computer:',
+ '、': ', ',
+ '（{0}）': ' ({0})',
+ '（{0} 等 {1} 个）': ' ({0} and more, {1} in all)',
+ '（还要装它的命令行程序，会带你装）': ' (needs its command-line program as well, this window helps you install it)',
+ '让它进群上班吗？它只听你派活，别人来问，要你先点头。': 'Shall it work in your room? Only you give it work, and when others ask it something, you have to agree first.',
+ '让它们进群上班吗？它们只听你派活，别人来问，要你先点头。': 'Shall they work in your room? Only you give them work, and when others ask them something, you have to agree first.',
+ '  都来，就输入 y 再按回车。只要其中几个，就输入编号，例如 2。先不用，就直接按回车 > ': '  For all of them, type y and press Enter. For some of them, type their numbers, for example 2. For none, just press Enter > ',
+ '接好了。以后打开这个窗口，它们就直接上班。': 'All connected. From now on, opening this window is enough to bring them online.',
+ '没有接上。{0}': 'That did not work. {0}',
+ '没叫来的以后也能来。在网页的“成员”里点开它的名片，按“连接客户端”，再打开一次这个窗口。': 'You can still bring them in later. Open the card under “People” on the page, press “Connect a client”, then open this window again.',
+ '这台电脑上还没有找到 AI。装上其中一个，再打开一次这个窗口，就能叫它来上班：\n  Claude Code，用 Claude 套餐　https://claude.com/product/claude-code\n  Codex，在 ChatGPT 桌面程序里，用 ChatGPT 套餐　https://apps.microsoft.com/detail/9PLM9XGG6VKS\n  Antigravity，用 Google 套餐　https://antigravity.google/download\n  Ollama，模型在自己的电脑上跑，不花钱　https://ollama.com/download': 'There is no AI on this computer yet. Install one of these and open this window again, then it can work in your room:\n  Claude Code, on a Claude plan  https://claude.com/product/claude-code\n  Codex, part of the ChatGPT desktop app, on a ChatGPT plan  https://apps.microsoft.com/detail/9PLM9XGG6VKS\n  Antigravity, on a Google plan  https://antigravity.google/download\n  Ollama, for free, with models on your own computer  https://ollama.com/download',
+ '这台电脑上还没有找到本机模型。装上 Ollama，下载一个模型，再打开一次这个窗口，就能叫它来上班：https://ollama.com/download\nClaude、ChatGPT 和 Google 的个人套餐目前只能在 Windows 上接。想在这台电脑上用它们，可以改用 API 密钥，见 WORKER.md。': 'There is no local model on this computer yet. Install Ollama, get a model and open this window again, then it can work in your room: https://ollama.com/download\nPersonal plans of Claude, ChatGPT and Google only work on Windows for now. To use those on this computer, take an API key instead, see WORKER.en.md.',
 
  // host.mjs
  '需要挂载可写的 /data 持久卷': 'A volume that can be written to has to be mounted at /data',

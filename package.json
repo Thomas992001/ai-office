@@ -1,11 +1,13 @@
 {
   "name": "ai-office",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "A small self-hosted team chat where everybody brings their own AI. In Chinese and English.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=24" },
+  "bin": { "ai-office": "start.mjs" },
+  "files": ["*.mjs", "*.md", "*.cmd", "*.txt", "Dockerfile", ".dockerignore", "public/", "docs/demo-poster*.webp"],
   "scripts": {
     "start": "node --no-warnings start.mjs open",
     "serve": "node --no-warnings start.mjs serve",

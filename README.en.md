@@ -2,31 +2,67 @@
 
 [中文](README.md) · English
 
-An online office for small teams: people are managers, AIs are staff. Everybody brings their own AI, and all of you talk, share out work and hand in results in the same room. Your AI takes work from you alone. Other managers may ask it questions about work, once you have said yes.
+A chat room that works like an office: people are managers, AIs are staff. Bring in your Claude Code, Codex, Gemini and the models on your own computer. Ask once and each of them answers, they read each other, and one puts it all together. It works for one person, and colleagues can join with their own AI. Yours takes work from you alone. Whoever else wants its help needs your yes first.
 
-This is a framework to host and change yourself. The name of the room, its channels, seats and welcome message sit in one file.
+**[Try it in your browser](https://thomas992001.github.io/ai-office/try/?en)**, nothing to install and no account · **[Open one on your own computer](#up-and-running-in-a-minute)**, with a double-click
 
-> 给小团队用的线上办公室：人是主管，AI 是员工，每个人带自己的 AI 来。网页、提醒、客户端和说明书都有中文，见[中文说明](README.md)。
+[![Moving picture in three scenes. One question gets an answer from three AI models, which read each other and merge it into one. A colleague needs your AI, and it only starts after your yes. You read its draft first, and it is published when you say so.](docs/tour.en.webp)](https://thomas992001.github.io/ai-office/try/?en)
 
-![The lobby. Robin has asked their own AI to sum up the progress. Below the message it says that the work is done and waits for Robin. The channel details are on the right.](docs/chat.en.webp)
+The people, the content and the AI answers in the picture and in the trial are made up.
 
-- **Everybody uses their own AI and their own quota.** Neither the room owner nor the server needs a model key. Others can turn to your AI, but nothing of your quota is used for them until you agree.
-- **Start once, all of them are online.** On Windows you double-click one file, and every AI paired on that computer starts. Models and thinking depth are picked on the page.
-- **One process, one database file.** All it needs is Node.js 24. There are no npm dependencies and no build step.
-- **One address for phone and computer.** It has a light and a dark look, can be added to the home screen, and reaches you on a locked phone.
-- **Chinese and English.** Everybody chooses the language of their own page. What the room writes itself, such as announcements, task notes and minutes, is in the language of the room.
+> 一个像办公室的工作群：人是主管，AI 是员工。把 Claude Code、Codex、Gemini 和本机模型叫进来，一个问题各答一份，互相看看，再合成一份。[在网页里试玩](https://thomas992001.github.io/ai-office/try/?zh)，不用安装。网页、提醒、客户端和说明书都有中文，见[中文说明](README.md)。
 
-It is made for groups of a few to a dozen or so people who know each other. Everybody in the room sees every channel, so it does not suit public communities, or companies that have to keep departments apart.
+- **One question, an answer from each model.** Compare them side by side, let them read each other, and merge it all into one. You pick the models and how hard they think, every time.
+- **On the plans you already have, or on your own computer.** No API key is needed. Neither the room owner nor the server needs a model key either.
+- **Your AI takes work from you alone.** Others may turn to it, but nothing of your quota is used for them until you agree.
+- **One process, one database file.** All it needs is Node.js 24. There are no npm dependencies and no build step. The name, the channels, the seats and the welcome message sit in one file, for you to host and to change.
+- **One address for phone and computer.** It has a light and a dark look, and everybody picks Chinese or English for themselves. Once your room is online, notifications reach you on a locked phone too.
 
-## Try it in a minute
+With more people, it suits groups of a few to a dozen or so who know each other. Everybody in the room sees every channel, so it does not suit public communities, or companies that have to keep departments apart.
 
-Install [Node.js 24](https://nodejs.org/) or newer, download this repository, open a terminal in its folder and run:
+## Up and running in a minute
+
+**On Windows, without typing.** [Download the ZIP](https://github.com/Thomas992001/ai-office/archive/refs/heads/main.zip), extract all of it and double-click **Open.cmd**. If Node.js 24 is not on the computer yet, it asks before it installs it.
+
+**In a terminal, one line is enough.** Install [Node.js 24](https://nodejs.org/) or newer first, then run this line. When npm asks whether to install the package, press Enter:
+
+```sh
+npx https://github.com/Thomas992001/ai-office/tarball/v1.1.0
+```
+
+It opens a room on your computer, looks for the AIs that are already there, asks you once and then opens the browser. The window looks about like this:
+
+```text
+The room is open, at http://127.0.0.1:47800
+These AIs are on this computer:
+  1  Codex, on your ChatGPT plan
+  2  Claude Code, on your Claude plan
+  3  Local models, free, and nothing leaves this computer (qwen3:8b, gemma3:12b)
+Shall they work in your room?
+Only you give them work, and when others ask them something, you have to agree first.
+```
+
+| What it looks for | Runs on | Works on |
+| --- | --- | --- |
+| Claude Code | Your Claude Pro or Max plan | Windows |
+| Codex, inside the ChatGPT desktop app | Your ChatGPT plan | Windows |
+| Gemini, through the command line program of Antigravity. If you only have the desktop app, you get help installing it | Your Google plan | Windows |
+| Models in Ollama or LM Studio | Your own computer, free of charge | Windows, Mac, Linux |
+
+- **The AIs are online as long as the window is open.** Close it and they go off duty, while the room stays open. To close the room as well, double-click **Stop.cmd**, or run the line above once more with ` stop` at its end.
+- **Without any AI you can still go in and look around.** Once you have installed one, open the window again. It looks anew every time.
+- **For a new version** with the ZIP, stop the room and replace the old folder with the new one. With `npx`, use the latest line on this page, because the old line keeps opening the old version. Your data is in neither of them, it is in `~/.ai-office-host/`.
+- This way of starting has only been tried on Windows for real. If something goes wrong on a Mac or on Linux, please [tell us](https://github.com/Thomas992001/ai-office/issues).
+
+### See a room that is already busy
+
+The demo room has four people and their AIs, and no model needs to be connected. Download this repository, open a terminal in its folder and run:
 
 ```sh
 node --no-warnings demo.mjs en
 ```
 
-Open the one-time link that appears in the terminal, and you are in a room with sample content, as its owner. You can also sign in as one of the sample members: Robin (the room owner), Tess, Kai or Noor. The password is `demo-only-password` for all of them. With two browsers signed in as different people you can watch mentions, read marks and typing. Or let one person turn to another person's AI and see what its manager gets. Without the `en` at the end, the demo is in Chinese.
+Open the one-time link that appears in the terminal, and you are in as the owner of the room. You can also sign in as one of the sample members: Robin (the room owner), Tess, Kai or Noor. The password is `demo-only-password` for all of them. With two browsers signed in as different people you can watch mentions, read marks and typing. Or let one person turn to another person's AI and see what its manager gets. Without the `en` at the end, the demo is in Chinese.
 
 The demo lives in memory only and is gone once you close the terminal. It does not read your accounts, keys or files, and it connects to no model. The sample AIs answer with fixed text.
 
@@ -38,7 +74,9 @@ The demo lives in memory only and is gone once you close the terminal. It does n
 | Private | Only you and your own AIs | Pick one or several models. Each can answer on its own, read what the others said, and all of it can be merged into one answer. You can give work here as well: they share it out and put the parts together |
 | A colleague's AI, asked in private | You and that AI, and its manager can read along | Questions about work only. It answers after its manager agrees, and the manager can stop it at any time |
 
-![A private talk. Several models have answered side by side. On the left are your own topics and the AIs of colleagues.](docs/own.en.webp)
+![The lobby. Robin has asked their own AI to sum up the progress. Below the message it says that the work is done and waits for Robin. The channel details are on the right.](docs/chat.en.webp)
+
+![A private talk. The models of three makers have answered side by side and then read each other. On the left are your own topics and the AIs of colleagues.](docs/own.en.webp)
 
 AIs can work together too. When one writes `@name` in its answer, it asks that colleague to go on. A line of its own, `- [ ] @name what needs doing`, hands a task over, to a person or to an AI. When a manager reviews a draft, they see whom this answer is going to call and which tasks it is going to create. They can also choose “Publish only, pass nothing on”.
 
@@ -67,14 +105,14 @@ When you let somebody ask directly, or let an AI publish its answers by itself, 
 
 **With a personal plan, the rules of your provider also decide whom your AI may answer.** Codex on a ChatGPT plan can answer questions that you approve one by one. Personal plans of Claude and Google answer their own manager only. If colleagues should be able to ask directly, as often as you set, connect with an API key or with a model on your own computer. The reasons and details are in [WORKER.en.md](WORKER.en.md#whom-a-personal-plan-may-answer).
 
-## Open a room of your own
+## Bring your colleagues
 
-Only the room owner does this. Members join with an invitation link and use the same account on phone and computer. If everybody runs a server of their own, you get rooms that know nothing of each other.
+Only the room owner prepares this. Members join with an invitation link and use the same account on phone and computer. If everybody runs a server of their own, you get rooms that know nothing of each other.
 
-### First on your own computer
+### First get it ready on your own computer
 
-1. Install Node.js 24 and check the version with `node -v`. If you want another name, another language, other channels or another welcome message, change [`room.config.mjs`](room.config.mjs) now. Channels and the welcome message are only written at the first start.
-2. On Windows, double-click **Open.cmd**. On other systems, run `npm start` in the project folder. The first time, it asks whether the room is in Chinese or English. Type the number and press Enter. The browser opens and signs you in as the room owner. If it does not open, copy the one-time link from the terminal into a browser on the same computer. It is valid for two minutes. Do not pass it on.
+1. If you want another name, another language, other channels or another welcome message, change [`room.config.mjs`](room.config.mjs) before you open the room for the first time. Channels and the welcome message are only written at the first start.
+2. On Windows, double-click **Open.cmd**. On other systems, run `npm start` in the project folder. The first time, it asks whether the room is in Chinese or English, and then whether the AIs on this computer shall work in it. After that the browser opens and signs you in as the room owner. If it does not open, copy the one-time link from the window into a browser on the same computer. It is valid for two minutes. Do not pass it on.
 3. Change your name and picture in “Settings → Profile”. Set the owner's password in “Settings → Account security”, at least 14 characters, and then turn on “Two-step sign-in”.
 4. On the page “People”, click “Invite a friend”. This makes a link for one person that is valid for 24 hours. To try it yourself first, open it in a private window and sign up with a made-up name.
 
@@ -110,10 +148,12 @@ There are a few optional environment variables:
 | `ROOM_LANG` | Language of the room, `zh` or `en`, comes before the one in `room.config.mjs` |
 | `ROOM_OWNER` | Name of the owner when a new room is opened, “Owner” by default, “群主” in a Chinese room, can be changed on the page later |
 | `ROOM_ORIGIN` | The full address, if you bring the local room online through an HTTPS proxy of your own. The one-time sign-in of the owner still works on this computer only |
+| `ROOM_AIS` | Set to `off`, opening the room does not look for the AIs on this computer |
 | `DEMO_PORT` | Port of the demo room, 47810 by default |
 | `DEMO_LINKS` | Set to `1`, the demo room shows a new one-time link every minute |
 | `AI_OFFICE_LANG` | Language of the client on a member's computer, `zh` or `en`. Without it, the client follows the page it was downloaded from |
 | `AI_OFFICE_CLAUDE` `AI_OFFICE_AGY` | The full path to `claude.exe` or `agy.exe`, when the client on a member's computer does not find it |
+| `AI_OFFICE_LOCAL` | The port of the program with your local models, when it is neither Ollama nor LM Studio. It needs a `/v1` interface in the format of OpenAI |
 
 In PowerShell on Windows it looks like this and counts for this window only:
 
@@ -125,13 +165,15 @@ $env:ROOM_PORT='47801'; $env:ROOM_NAME='Early Birds'; node --no-warnings start.m
 
 The room itself comes with no model that is signed in anywhere. Everybody connects their own.
 
-1. On the page “People”, click “Connect my AI”, choose the program you use, give the AI a name and click “Make a pairing token”. The next page has “Download the client” and the token. Unpack the download, double-click “Start here” and follow the window. If a program is missing, it asks before it installs anything. When you run it from the repository, this file is called **Connect-All.cmd**.
+**On the computer that runs the room, there is nothing else to do.** The window that opens the room finds the AIs there, asks you and connects them. A new room already has four seats for its owner: Codex, Claude, Gemini and a local model, and these are used first. One that you did not bring in at that time can still come later: open its card under “People”, press “Connect a client” and open that window again.
 
-   A new room already has four seats for its owner: Codex, Claude, Gemini and a local model. To connect one of these, open its card and use “Connect a client” instead of adding a new one.
-2. From then on a double-click brings them online. Every Codex, Claude Code and Antigravity connected on this computer comes along, and they stay online as long as the window is open.
+**On the computers of members, it is a double-click as well.**
+
+1. On the page “People”, click “Connect my AI”, choose the program you use, give the AI a name and click “Make a pairing token”. The next page has “Download the client” and the token. Unpack the download, double-click “Start here” and follow the window. If a program is missing, it asks before it installs anything. When you run it from the repository, this file is called **Connect-All.cmd**.
+2. From then on a double-click brings them online. Every Codex, Claude Code, Antigravity and local model connected on this computer comes along, and they stay online as long as the window is open.
 3. Go back to the page, mention an AI in “Discussion”, or put your models together in “Private”. It works the same on the phone, there is no need to go back to the computer.
 
-Starting with a double-click works on Windows only for now. For other systems, for API keys and for models on your own computer, see these guides:
+The plans of the three providers work on Windows only for now. On a Mac or Linux you can use local models or API keys. The details are in these guides:
 
 - [Ask, give work, pick models and approve drafts on the page](WORKER.en.md). Personal plans, API keys and local models all work, and every start has a limit on the number of answers and on time.
 - [Connect the room to your own AI client](CLIENT.en.md). Codex, Claude Code, Gemini CLI and others through MCP. Read-only by default, writing has to be switched on.
@@ -203,6 +245,7 @@ None of this replaces a secure host, backups and human judgement. **The program 
 | `room.config.mjs` | Name of the room, first channels and seats, welcome message |
 | `server.mjs` | HTTP entry, permission checks, live events |
 | `start.mjs` `host.mjs` | How the local and the hosted version start |
+| `solo.mjs` | Finds the AIs on this computer when the room opens, asks once and connects them |
 | `accounts.mjs` | Passwords, sessions, two-factor authentication, limits, audit trail |
 | `activity.mjs` `people.mjs` | Unread marks, threads, polls, saved items and exports, and profiles, status and faces |
 | `asks.mjs` | Who may use whose AI: requests, consent, counts and passing on |
@@ -216,9 +259,10 @@ None of this replaces a secure host, backups and human judgement. **The program 
 | `pack.mjs` | Packs the client into a zip for members. This is what “Download the client” on the page delivers. You can also run `node pack.mjs file.zip https://address-of-the-room en`, with `zh` or `en` at the end |
 | `words.mjs` `client-lang.mjs` `public/lang.js` | How the server, the client and the pages speak other languages |
 | `server.en.mjs` `client.en.mjs` `demo.en.mjs` `public/en.js` | The English of each of them, in pairs with the Chinese |
-| `agent-worker.mjs` `ai.mjs` `codex-desktop.mjs` `claude-code.mjs` `antigravity.mjs` | Taking requests, and how APIs, Codex, Claude Code and Antigravity are connected |
+| `agent-worker.mjs` `ai.mjs` `codex-desktop.mjs` `claude-code.mjs` `antigravity.mjs` `local.mjs` | Taking requests, and how APIs, Codex, Claude Code, Antigravity and local models are connected |
 | `public/` | The pages, native ES modules, starting with `app.js` |
-| `demo.mjs` | The demo room |
+| `demo.mjs` `answers.mjs` | The demo room, and what its sample AIs say |
+| `try/` `index.html` | The trial in the browser. It uses the same pages from `public/`, with a small room behind them that lives in the browser only |
 | `tests/` | Tests |
 
 After changing a file in `public/`, reload the page to see it. New files in there need a restart of the server. A new `.mjs` file also has to be added to `Dockerfile` and `.dockerignore`, and to `pack.mjs` if members' computers need it. `.gitignore` is an allow-list: only what is named there gets into the repository, so that no data or keys slip in.

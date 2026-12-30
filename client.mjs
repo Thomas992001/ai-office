@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The bridge between a room and the AIs on this computer. Only the interactive 'run' subcommand imports ai.mjs.
-import { spawnSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -35,24 +35,30 @@ export function normalizeOrigin(value) {
 }
 
 // Windows DPAPI, current Windows account only. The fixed command never contains
-// profile data. Use stdin for both the plaintext and the encrypted blob.
-function dpapi(bytes, decrypt) {
+// profile data. Use stdin for both the plaintext and the encrypted blob. Starting
+// PowerShell takes seconds, so everything goes through it at once. What it could
+// not open comes back empty.
+async function dpapi(list, decrypt) {
+  if (!list.length) return []
   const command = [
     "$ErrorActionPreference='Stop'",
     'Add-Type -AssemblyName System.Security',
-    '$data=[Convert]::FromBase64String([Console]::In.ReadToEnd())',
-    '$out=[System.Security.Cryptography.ProtectedData]::' + (decrypt ? 'Unprotect' : 'Protect') +
-      '($data,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser)',
-    '[Console]::Out.Write([Convert]::ToBase64String($out))'
+    '$all=foreach($line in [Console]::In.ReadToEnd().Split([char]10)){try{[Convert]::ToBase64String(' +
+      '[System.Security.Cryptography.ProtectedData]::' + (decrypt ? 'Unprotect' : 'Protect') +
+      "([Convert]::FromBase64String($line),$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser))}catch{'-'}}",
+    '[Console]::Out.Write(@($all) -join [char]10)'
   ].join(';')
   const ps = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-  const result = spawnSync(ps, ['-NoProfile', '-NonInteractive', '-Command', command], {
-    input: bytes.toString('base64'), encoding: 'ascii', windowsHide: true, timeout: 60000
+  const out = await new Promise(resolve => {
+    const { stdin } = execFile(ps, ['-NoProfile', '-NonInteractive', '-Command', command],
+      { encoding: 'ascii', windowsHide: true, timeout: 60000 }, (err, out) => resolve(err ? '' : out))
+    stdin.on('error', () => {})
+    stdin.end(list.map(bytes => bytes.toString('base64')).join('\n'))
   })
-  check(result.status === 0 && /^[a-zA-Z0-9+/]+=*$/u.test(result.stdout),
-    tr`Windows 用户保护服务不可用，无法安全存取席位。请用安装时的账户运行。`)
-  return Buffer.from(result.stdout, 'base64')
+  const lines = out.split('\n')
+  return list.map((_, i) => lines.length === list.length && /^[a-zA-Z0-9+/]+=*$/u.test(lines[i]) ? Buffer.from(lines[i], 'base64') : null)
 }
+const guarded = data => (check(data, tr`Windows 用户保护服务不可用，无法安全存取席位。请用安装时的账户运行。`), data)
 
 const directory = join(homedir(), '.ai-office')
 function profilePath(profile, create = false) {
@@ -84,14 +90,21 @@ function packedRoom() {
   try { return readFileSync(new URL('room.txt', import.meta.url), 'utf8').slice(0, 500) } catch { return '' }
 }
 
-function loadSeat(profile) {
-  const path = profilePath(profile)
-  const data = readPrivate(path)
-  check(data, tr`没有这个别名，请先 setup。`)
-  const seat = process.platform === 'win32'
-    ? JSON.parse(dpapi(Buffer.from(data.dpapi, 'base64'), true).toString('utf8')) : data
-  check(typeof seat.me === 'string' && /^[a-f0-9-]{36}$/u.test(seat.instance), tr`请重新 setup。`)
-  return { ...seat, origin: normalizeOrigin(seat.origin), cursorPath: path + '.' + seat.instance + '.cursor' }
+// For each name either its `seat` or the `trouble` with it.
+async function loadSeats(profiles) {
+  const windows = process.platform === 'win32'
+  const attempt = fn => { try { return fn() } catch (trouble) { return { trouble } } }
+  const found = profiles.map(profile => attempt(() => {
+    const path = profilePath(profile), data = readPrivate(path)
+    check(data, tr`没有这个别名，请先 setup。`)
+    return { path, data, ...(windows ? { sealed: Buffer.from(data.dpapi, 'base64') } : {}) }
+  }))
+  const sealed = found.filter(f => f.sealed), opened = await dpapi(sealed.map(f => f.sealed), true)
+  return found.map(f => f.trouble ? f : attempt(() => {
+    const seat = windows ? JSON.parse(guarded(opened[sealed.indexOf(f)]).toString('utf8')) : f.data
+    check(typeof seat.me === 'string' && /^[a-f0-9-]{36}$/u.test(seat.instance), tr`请重新 setup。`)
+    return { seat: { ...seat, origin: normalizeOrigin(seat.origin), cursorPath: f.path + '.' + seat.instance + '.cursor' } }
+  }))
 }
 
 // Hide a secret with a local terminal's raw editing mode, never via shell arguments.
@@ -124,7 +137,7 @@ async function setup(profile, url, replace) {
 // Local, never exposed as an MCP tool. Pairing tokens stay out of argv and stdout.
 export async function storeBinding(profile,url,token,replace=false){
   const path=profilePath(profile,true),found=await seatBehind(url,token)
-  saveSeat(path,found,replace)
+  await saveSeats([[path,found]],replace)
   console.log(tr`已绑定 ${profile}，席位 ${safeTerminal(found.me)}，工作群 ${found.origin}`)
 }
 // Whose seat a token belongs to. Names come from the room, so nothing in them
@@ -137,10 +150,11 @@ async function seatBehind(url,token){
     tr`请使用自己名下启用的 AI 席位令牌。`)
   return { origin, token, me, provider:bot.provider, name:plain(bot.name), owner:plain(users.find(u=>u.id===bot.owner)?.name) }
 }
-function saveSeat(path,{ origin, token, me, provider },replace){
-  const seat = { origin, token, me, provider, instance: randomUUID() }
-  savePrivate(path, process.platform === 'win32'
-    ? { dpapi: dpapi(Buffer.from(JSON.stringify(seat)), false).toString('base64') } : seat, replace)
+async function saveSeats(list,replace){
+  const seats = list.map(([, { origin, token, me, provider }]) => ({ origin, token, me, provider, instance: randomUUID() }))
+  const sealed = process.platform === 'win32' ? await dpapi(seats.map(seat => Buffer.from(JSON.stringify(seat))), false) : null
+  list.forEach(([path], i) => savePrivate(path, sealed ? { dpapi: guarded(sealed[i]).toString('base64') } : seats[i], replace))
+  return seats
 }
 
 const channel = { type: 'string', minLength: 1, maxLength: 80, description: tr`频道 ID，由 list_channels 返回` }
@@ -413,40 +427,62 @@ async function run(seat, client, provider, model) {
   }
 }
 
+// ---- The seats kept on this computer, each with its way into its room
+const paired = () => lstatSync(directory, { throwIfNoEntry:false })?.isDirectory()
+  ? readdirSync(directory).flatMap(f => /^seat-([a-z0-9][a-z0-9_-]{0,39})\.json$/u.exec(f)?.[1] ?? []).sort() : []
+async function load(aliases) {
+  const found = await loadSeats(aliases)
+  return aliases.flatMap((alias, i) => {
+    const { seat, trouble } = found[i]
+    try { if (trouble) throw trouble; return [{alias, seat, call:makeClient(seat).workerCall}] }
+    catch (e) { show(alias + ' · ' + reason(e)); return [] }
+  })
+}
+// What was removed or paired anew on the page cannot go online any more.
+const alive = async list => {
+  const gone = await Promise.all(list.map(s => s.call('state').then(() => false, e => [401, 403].includes(e?.status))))
+  return list.filter((_, i) => !gone[i])
+}
+// Keeps new ones next to `all` that are here already and gives them back ready to use.
+async function keepSeats(bots, all) {
+  const { seatName } = await import('./pair.mjs')
+  const names = bots.map(bot => seatName(bot, all, a => !!lstatSync(profilePath(a, true), { throwIfNoEntry:false })))
+  const paths = names.map(alias => profilePath(alias, true)), seats = await saveSeats(bots.map((bot, i) => [paths[i], bot]), true)
+  return names.map((alias, i) => ({ alias, seat:{ ...seats[i], cursorPath:paths[i] + '.' + seats[i].instance + '.cursor' }, call:makeClient(seats[i]).workerCall }))
+}
+const memory = () => {
+  mkdirSync(directory, { recursive: true, mode: 0o700 })
+  const path = join(directory, 'clients.json')
+  return { get:key => readPrivate(path)?.[key], set:(key, value) => savePrivate(path, { ...readPrivate(path), [key]:value }) }
+}
+// For the window that opens a room on this computer. That room pairs the AIs
+// itself, so nobody has to copy a token.
+export async function desk(origin) {
+  const all = await load(paired())
+  return { show, ask, confirm, remember:memory(), seats:await alive(all.filter(s => s.seat.origin === origin)),
+    keep:async tokens => keepSeats(await Promise.all(tokens.map(token => seatBehind(origin, token))), all) }
+}
+
 // Every AI that was paired on this computer, online from one window. Somebody at
 // the window is helped through the first pairing and to a missing program.
 async function up(names) {
-  const paired = () => lstatSync(directory, { throwIfNoEntry:false })?.isDirectory()
-    ? readdirSync(directory).flatMap(f => /^seat-([a-z0-9][a-z0-9_-]{0,39})\.json$/u.exec(f)?.[1] ?? []).sort() : []
-  const load = alias => {
-    try { const seat = loadSeat(alias); return [{alias, seat, call:makeClient(seat).workerCall}] }
-    catch (e) { show(alias + ' · ' + reason(e)); return [] }
-  }
   const chosen = names.length ? [...new Set(names)] : paired()
-  let seats = chosen.flatMap(load)
+  let seats = await load(chosen), fresh = null
   const here = !!process.stdin.isTTY, help = here && process.platform === 'win32' ? { show, ask, confirm } : null
   if (help && !names.length) {
-    const { welcome, readCode, starts, seatName } = await import('./pair.mjs')
+    const { welcome, readCode, starts } = await import('./pair.mjs')
     const all = seats, origins = [...new Set(all.map(s => s.seat.origin))]
-    // What was removed or paired anew on the page cannot go online any more. It
-    // must not keep its owner from pairing the next one.
-    const gone = await Promise.all(all.map(s => s.call('state').then(() => false, e => [401, 403].includes(e?.status))))
-    seats = all.filter((_, i) => !gone[i])
+    // One that is gone must not keep its owner from pairing the next one.
+    seats = await alive(all)
     if (seats.length < all.length) show(tr`以前接入的 AI 有 ${all.length - seats.length} 个已经在网页上断开或移除，不再启动。`)
-    const alias = await welcome({ ...help, room:readCode(packedRoom()).origin || (origins.length === 1 ? origins[0] : ''),
+    await welcome({ ...help, room:readCode(packedRoom()).origin || (origins.length === 1 ? origins[0] : ''),
       ready:seats.some(s => starts(s.seat.provider)), known:token => all.some(s => s.seat.token === token),
       look:(url, token) => seatBehind(url, token).catch(e => { throw Object.assign(new ClientError(reason(e)), { status:e?.status }) }),
-      keep:bot => {
-        const alias = seatName(bot, all, a => !!lstatSync(profilePath(a, true), { throwIfNoEntry:false }))
-        saveSeat(profilePath(alias, true), bot, true)
-        return alias
-      } })
-    if (alias) seats = [...seats.filter(s => s.alias !== alias), ...load(alias).map(s => ({ ...s, fresh:true }))]
+      keep:async bot => { fresh = { ...(await keepSeats([bot], all))[0], fresh:true }; return fresh.alias } })
+    if (fresh) seats = [...seats.filter(s => s.alias !== fresh.alias), fresh]
   } else check(chosen.length, tr`这台电脑还没有配对过 AI。请在网页的“成员”里点“接入我的 AI”，按提示配对一次。`)
-  const memory = join(directory, 'clients.json')
   const { bringUp } = await import('./up.mjs')
-  return bringUp({ seats, show, confirm:here ? confirm : null, help,
-    remember:{ get:key => readPrivate(memory)?.[key], set:(key, value) => savePrivate(memory, { ...readPrivate(memory), [key]:value }) } })
+  return bringUp({ seats, show, confirm:here ? confirm : null, help, remember:memory() })
 }
 
 const usage = [
@@ -475,7 +511,8 @@ async function main(argv) {
     check(a && (b === undefined || b === '--replace'), usage)
     return setup(profile, a, b === '--replace')
   }
-  const seat = loadSeat(profile)
+  const [{ seat, trouble }] = await loadSeats([profile])
+  if (trouble) throw trouble
   if (mode === 'desktop') {
     const {launchDesktop}=await import('./codex-desktop.mjs'),{endOf}=await import('./up.mjs')
     const end=await launchDesktop({seat,call:makeClient(seat).workerCall,show,

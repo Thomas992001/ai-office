@@ -52,7 +52,7 @@ function texts(s){
 }
 const standing=f=>(read(f).match(/(?<=[>"'])[^<>"']*\p{Script=Han}[^<>"']*(?=[<"'])/gu)||[]).map(t=>t.trim())
 const quoted=t=>[...t.matchAll(/'([^']*)'/g)].map(m=>m[1])
-const book=async(kind,l)=>(await import(kind==='page'?'../public/'+l+'.js':'../'+kind+'.'+l+'.mjs')).default
+const book=async(kind,l)=>(await import(kind==='page'?'../public/'+l+'.js':kind==='try'?'../try/'+l+'.js':'../'+kind+'.'+l+'.mjs')).default
 const slots=s=>[...new Set([...s.matchAll(/\{(\d+)/g)].map(m=>m[1]))].sort().join()
 
 test('every text has a pair in every language, with the same places for values',async()=>{
@@ -60,20 +60,24 @@ test('every text has a pair in every language, with the same places for values',
  // Pages and the worker for notices also hold texts that no script makes. The room puts them into its language.
  const fixed=['index.html','dot.html','app.webmanifest','push-worker.js'].map(f=>'public/'+f)
  const scripts=fs.readdirSync(new URL('public/',root)).filter(f=>f.endsWith('.js')&&!codes.includes(f.slice(0,-3))).map(f=>'public/'+f).filter(f=>!fixed.includes(f))
- const scan=files=>files.map(f=>({f,...texts(read(f))})),server=programs.filter(f=>!client.includes(f)&&f!=='demo.mjs')
- const found={page:scan(scripts),server:scan(server),client:scan(client),demo:scan(['demo.mjs'])},node=['需要 Node.js 24 或更新的版本，这台电脑上是 ','。请到 https://nodejs.org/ 下载，装好以后再试一次。\n']
+ const scan=files=>files.map(f=>({f,...texts(read(f))})),sample=['demo.mjs','answers.mjs'],server=programs.filter(f=>!client.includes(f)&&!sample.includes(f))
+ const found={page:scan(scripts),server:scan(server),client:scan(client),demo:scan(sample),try:scan(['try/first.js','try/room.js','try/start.js'])},node=['需要 Node.js 24 或更新的版本，这台电脑上是 ','。请到 https://nodejs.org/ 下载，装好以后再试一次。\n']
  assert.ok(found.page.flatMap(x=>x.tagged).length>1500);assert.ok(server.length>20&&client.length>7)
  // Words the room keeps as they are in its database. The pages translate them when they show them.
  const kept=new Set(found.server.flatMap(x=>x.plain).filter(t=>/^(?:SELECT|UPDATE)\s/.test(t)).flatMap(quoted).filter(t=>han.test(t)))
  assert.ok(kept.has('[已撤回]')&&kept.has('AI 正在处理'))
  // What is right as it stands: names of languages and files, dates, words to compare with.
  const right={'public/art.js':['⺀'],'public/board.js':['等 AI 的主管同意'],'public/lang.js':[...Object.values(languages),...Object.values(marks).flat()],'public/settings.js':['语言 · Language','Language · 语言'],
-  'public/util.js':['日一二三四五六','周',' 月 ',' 日　星期',' 年 ',' 日 '],'pack.mjs':Object.values(front).flatMap(Object.keys),'start.mjs':node,'demo.mjs':node}
+  'public/util.js':['日一二三四五六','周',' 月 ',' 日　星期',' 年 ',' 日 '],'pack.mjs':Object.values(front).flatMap(Object.keys),'start.mjs':node,'demo.mjs':node,
+  'try/first.js':['试玩要从网上打开。在下载好的文件夹里，双击 Open.cmd 就能开一个真的。'],'try/room.js':['等 AI 的主管同意']}
  const fine=(f,t)=>kept.has(t)||right[f]?.includes(t)||f==='public/work.js'||t.includes('(?')||/^(?:SELECT|UPDATE)\s/.test(t)
  for(const l of others){
   const wrong=[],shown=await book('page',l)
   for(const [kind,list] of Object.entries(found)){
-   const pairs=await book(kind,l),used=new Set(kind==='page'?[...kept,...fixed.flatMap(standing)]:[])
+   // The trial is only there in the languages somebody wrote a week for.
+   if(kind==='try'&&l!=='en'&&!fs.existsSync(new URL('try/'+l+'.js',root)))continue
+   // The small room of the trial says what the real one and the demo say. Only the rest has pairs of its own.
+   const own=await book(kind,l),lent=kind==='try'?{...await book('server',l),...await book('demo',l)}:{},pairs={...lent,...own},used=new Set(kind==='page'?[...kept,...fixed.flatMap(standing)]:[])
    for(const {f,tagged,plain} of list){
     for(const t of tagged){used.add(t);if(!Object.hasOwn(pairs,t))wrong.push(f+' has no '+l+' for: '+t)}
     // A room may write its own words into its settings, and they stay as they are.
@@ -85,7 +89,8 @@ test('every text has a pair in every language, with the same places for values',
    // The first pairs of the server are the standard words of the settings. AIs offer models with words the page knows.
    const others=new Set(kind==='server'?[...read('server.'+l+'.mjs').split('\n\n')[0].matchAll(/^ '(.*?)': /gm)].map(m=>m[1]):kind==='page'?found.client.flatMap(x=>x.plain):[])
    for(const t of kind==='page'?used:[])if(!Object.hasOwn(pairs,t)&&!fine('',t)&&fixed.flatMap(standing).includes(t))wrong.push('a page has no '+l+' for: '+t)
-   for(const [t,said] of Object.entries(pairs)){
+   for(const [t,said] of Object.entries(own)){
+    if(Object.hasOwn(lent,t))wrong.push(kind+' '+l+' says once more: '+t)
     if(slots(t)!==slots(said))wrong.push(kind+' '+l+' has other places than: '+t)
     if(!said.trim()||said.includes('{#'))wrong.push(kind+' '+l+' says nothing for: '+t)
     // The instruction for a Dot names its button in both languages, as nobody knows which one it will see.

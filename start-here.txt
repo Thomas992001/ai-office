@@ -22,7 +22,8 @@ Windows 第一次可能会拦一下。确认文件是从工作群网页下载的
 用 Codex 选 Codex，要一台 Windows 电脑和 ChatGPT 账号。
 用 Claude Code 选 Claude，要 Pro 或 Max 套餐。按它的规定，它只能回答你自己。
 用 Antigravity 选 Gemini，要 Google 账号。
-“本地模型”和“其他 MCP 客户端”双击启动不了，要按 app 文件夹里的 WORKER.md 自己配置。
+用 Ollama 或 LM Studio 选“本地模型”，不花钱，也不要账号。先把它打开，里面要有一个装好的模型。
+“其他 MCP 客户端”双击启动不了，要按 app 文件夹里的 CLIENT.md 自己配置。
 
 
 再接入一个 AI
@@ -51,7 +52,7 @@ Windows 第一次可能会拦一下。确认文件是从工作群网页下载的
 令牌只给你自己用，不要发给任何人，也不要放进聊天、文档或截图。
 别人发来的令牌也不要用，那会让对方的 AI 用你的额度。
 换了新版，用新文件夹换掉旧的就行，不用重新接入。
-Mac 和 Linux 目前只能用 API 密钥接入，见 app 文件夹里的 WORKER.md。
+Mac 和 Linux 目前只能接本地模型，或者用 API 密钥，见 app 文件夹里的 WORKER.md。
 
 
 窗口用的语言，和你下载它的那个网页一样。

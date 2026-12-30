@@ -31,8 +31,10 @@ function usual(b){
 }
 function first(){
  // A Dot takes minutes and runs elsewhere, so it is not the first to be asked.
- const mine=myBots().filter(b=>b.paired).sort((a,b)=>isDot(a)-isDot(b)),here=mine.filter(working)
- return (here.length?here:mine).slice(0,3).map(usual)
+ const mine=myBots().filter(b=>b.paired).sort((a,b)=>isDot(a)-isDot(b)),here=mine.filter(working),list=(here.length?here:mine).slice(0,3).map(usual),[one]=list
+ // With nothing but models on the own computer, two of them can be compared at once. That costs nothing.
+ if(list.length===1&&user(one.bot).provider==='local'){const other=offers(one.bot).find(m=>m.id!==one.model);if(other)list.push({bot:one.bot,model:other.id,effort:''})}
+ return list
 }
 function lineup(){
  crew??=keep.get('crew.'+S.me)
@@ -430,6 +432,12 @@ act({
  owncrew:(_,b)=>plan(b),
  ownsplit({id}){keep.set('split',!!id);extras();box.focus()},
  ownwork({id}){draft().work=id==='1';extras();box.focus()},
+ // A question that is ready to be sent, in a talk of its own. Words that wait there already stay.
+ owntry({text}){
+  const d=draft('new');if(!d.text.trim())Object.assign(d,{text,work:false})
+  if(route.view!=='own'||route.id!=='new'||!box)return go('own/new')
+  box.value=d.text;changed()
+ },
  ownstart({id}){const [,text]=starters[id];box.value=text;box.setSelectionRange(text.length,text.length);changed()},
  ownunfold({id}){const n=$('.tile[data-job="'+id+'"]',feed),shut=wideOpen.has(+id);shut?wideOpen.delete(+id):wideOpen.add(+id);fold();if(shut)n?.scrollIntoView({block:'nearest'});more()},
  ownpart({id}){unfolded.has(+id)?unfolded.delete(+id):unfolded.add(+id);paintFeed()},

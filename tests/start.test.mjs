@@ -40,7 +40,7 @@ for(const interactive of [true,false])test('owner link fallback, interactive ter
    process.send(url);
   `;
   const child=spawn(process.execPath,['--no-warnings','--input-type=module','-e',script,tmp],{
-   env:{...process.env,ROOM_PORT:new URL(base).port},
+   env:{...process.env,ROOM_PORT:new URL(base).port,ROOM_AIS:'off'},
    stdio:['ignore','ignore','inherit','ipc'],windowsHide:true
   });
   const exit=once(child,'exit');

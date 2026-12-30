@@ -76,3 +76,39 @@ export function workIn(text,names=null){
  }
  return ''
 }
+
+// ---- Whom a text calls, and what it gives them to do
+// Code, quotations and ticked boxes mention names without meaning to call anyone.
+const plainLines=text=>{
+ let fence=''
+ return text.split('\n').map(l=>{
+  const mark=/^\s*(`{3,}|~{3,})/.exec(l)?.[1][0]
+  if(mark){if(!fence)fence=mark;else if(fence===mark)fence='';return ''}
+  return fence||/^\s*(?:[>＞]|[-*+] +\[[xX]\])/.test(l)?'':l.replace(/`[^`\n]*`/g,'')
+ })
+}
+const escaped=s=>s.replace(/[\\^$.*+?()[\]{}|/]/g,'\\$&')
+const mostTasks=6
+// The same rule the page uses to draw a name, so what lights up is what counts.
+export function calledIn(text,users){
+ const names=new Map(users.map(u=>[u.name,u]))
+ if(!names.size)return {called:[],tasks:[]}
+ const any=[...names.keys()].sort((a,b)=>b.length-a.length).map(escaped).join('|')
+ const word=new RegExp('@('+any+')(?![A-Za-z0-9_])','gu'),first=new RegExp('^\\s*[-*+] +\\[ \\] +(?:\\*\\*)?@('+any+')(?![A-Za-z0-9_])[\\s:：，,*]*(.*)$','su')
+ const called=new Set(),tasks=[],raw=text.split('\n')
+ let open=null
+ plainLines(text).forEach((line,i)=>{
+  const t=first.exec(line),said=t&&(first.exec(raw[i].replaceAll('`',''))||t)[2].replace(/\*\*|~~/g,'').trim()
+  if(said&&/[\p{L}\p{N}]/u.test(said)){
+   const title=brief(said)
+   open={user:names.get(t[1]),title,notes:said.length-title.length>1?[said]:[]}
+   if(tasks.length<mostTasks)tasks.push(open)
+   return
+  }
+  // Indented lines below a task belong to it. Names in there call nobody.
+  if(open&&/^(?: {2}|\t)/.test(raw[i])&&raw[i].trim()){open.notes.push(raw[i].replace(/^(?: {2}|\t)/,''));return}
+  if(raw[i].trim())open=null
+  for(const m of line.matchAll(word))called.add(names.get(m[1]))
+ })
+ return {called:[...called],tasks:tasks.map(({user,title,notes})=>({user,title,detail:notes.join('\n').slice(0,1500).toWellFormed()}))}
+}

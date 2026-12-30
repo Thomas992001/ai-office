@@ -43,6 +43,8 @@ export const channel=id=>S.byChannel?.get(id)
 export const rootOf=id=>{const c=channel(id);return c?.parent?channel(c.parent)||c:c}
 export const pathOf=id=>{const c=channel(id);return c?(c.parent?(channel(c.parent)?.name||'')+' / ':'')+c.name:tr`已失效的频道`}
 export const admin=()=>S.me==='owner'
+// The owner of a room on this very computer, whose window looks for AIs by itself.
+export const beside=()=>admin()&&!S.hosted
 export const people=()=>S.users.filter(u=>u.active&&u.kind==='human')
 export const bots=()=>S.users.filter(u=>u.active&&u.kind==='bot')
 export const myBots=()=>bots().filter(u=>u.owner===S.me)

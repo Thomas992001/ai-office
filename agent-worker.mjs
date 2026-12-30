@@ -30,7 +30,7 @@ function validateConfig({provider, model, apiKey, localPort, maxJobs}) {
   must(!debuglog('http').enabled && !debuglog('https').enabled, tr`这台电脑开着网络调试日志，密钥会被写进去。先去掉环境变量 NODE_DEBUG 再试。`)
   must(services.has(provider), tr`接入方式只能是 local、openai、codex、claude 或 gemini。`)
   must(typeof model === 'string' && validModel.test(model) && safe(model, apiKey), wrongModel)
-  must(Number.isSafeInteger(maxJobs) && maxJobs >= 1 && maxJobs <= 100, wrongCount)
+  must(Number.isSafeInteger(maxJobs) && maxJobs >= 1 && maxJobs <= (provider === 'local' ? 500 : 100), wrongCount)
   if (provider === 'local') {
     must(Number.isInteger(localPort) && localPort > 0 && localPort <= 65535, wrongPort)
     check(!apiKey)
@@ -364,7 +364,8 @@ export function ownersOwn(state, seat, j) {
 // Keeps one AI online with a client its owner is signed in to, for a set time
 // and number of answers, and tells why it stopped. `alone` is for plans that
 // may serve nobody but the owner. `open` returns the models, `reply` one answer.
-export async function stayOnline({seat, call, show, maxJobs, minutes, signal:outer, alone=false, lanes=4, open, reply}) {
+// What is no personal plan brings its own `work` instead.
+export async function stayOnline({seat, call, show, maxJobs, minutes, signal:outer, alone=false, lanes=4, open, reply, work}) {
   check(Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440 && Number.isInteger(maxJobs) && maxJobs >= 1 && maxJobs <= 500)
   const self = seatOf(await call('state'), seat)
   if (!self) throw refusal('gone')
@@ -378,7 +379,7 @@ export async function stayOnline({seat, call, show, maxJobs, minutes, signal:out
     show(tr`${!offers ? tr`在线了，按它自己的设置回答。` : offers.list.length > 4 ? tr`在线了，网页里可以选 ${offers.list.length} 个模型。` :
       tr`在线了，网页里可以选 ${offers.list.map(m => m.name).join(tr`、`)}。`}${alone ? tr`只回答你自己。` : tr`同事来问，要你先同意。`}${
       minutes % 60 ? tr`最多 ${maxJobs} 条或 ${minutes} 分钟。` : tr`最多 ${maxJobs} 条或 ${minutes/60} 小时。`}`)
-    const result = await runClientDrafts({seat, show, signal, maxJobs, offers, lanes, patience:limits.plan, enough:() => !!end,
+    const result = work ? await work(signal) : await runClientDrafts({seat, show, signal, maxJobs, offers, lanes, patience:limits.plan, enough:() => !!end,
       call:async (path, b) => {
         if (path !== 'worker' || b) return call(path, b)
         const work = await call(alone ? 'worker?mine=1&own=1' : 'worker?mine=1')

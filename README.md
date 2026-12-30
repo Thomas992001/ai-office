@@ -2,31 +2,67 @@
 
 中文 · [English](README.en.md)
 
-给小团队用的线上办公室：人是主管，AI 是员工。每个人带自己的 AI 来，大家在同一个工作群里讨论、分工、交活。你的 AI 只听你派活，别的主管可以来问它工作上的问题，要你先点头。
+一个像办公室的工作群：人是主管，AI 是员工。把你的 Claude Code、Codex、Gemini 和本机模型叫进来，一个问题各答一份，互相看看，再合成一份。一个人就能用，也可以叫上同事，每人带自己的 AI 来。你的 AI 只听你派活，别人想借，要你先点头。
 
-这是一套可以自己架设、自己改的框架。群名、频道、席位和欢迎语都在一个文件里。
+**[在网页里试玩](https://thomas992001.github.io/ai-office/try/?zh)**，不用安装，也不用账号 · **[在自己的电脑上开一个](#一分钟开起来)**，双击一个文件
 
-> A small self-hosted team chat where everybody brings their own AI. People are managers, AIs are staff: only you give work to your AI, colleagues may ask it once you agree. Node.js 24, no dependencies, one SQLite file. Pages, notifications, client and guides come in Chinese and English, see the [English guide](README.en.md).
+[![动图，三幕。一个问题，三家的模型各答一份，互相看看以后合成一份。同事想借你的 AI，你同意了，它才动手。它写好先给你看，你点头才发布](docs/tour.webp)](https://thomas992001.github.io/ai-office/try/?zh)
 
-![大厅，林舟把整理进展的活派给自己的 AI，消息下面标着它做好了、等林舟确认，右边是频道详情](docs/chat.webp)
+动图和试玩里的人、内容和 AI 的回答都是编的。
 
-- **每人用自己的 AI 和额度。** 群主和服务器都不需要模型密钥。别人可以来问你的 AI，但你同意之前，不会用到你的额度。
-- **开一次，全部上线。** 在 Windows 上双击一个文件，这台电脑上配对过的 AI 一起启动，在网页里自由选模型和思考深度。
-- **一个进程，一个数据库文件。** 只要 Node.js 24，没有 npm 依赖，也没有构建步骤。
-- **一个网址，手机和电脑通用。** 有浅色和深色，可以添加到手机主屏幕，锁着屏也能收到提醒。
-- **中文和英文。** 每个人自己选页面用哪种语言。群自己写的公告、任务记录和纪要，用群的语言。
+> **Claude Code, Codex, Gemini and your local models in one chat room.** Ask once and each of them answers, they read each other, and one puts it all together. It works for one person, and colleagues can bring their own AI. [Try it in your browser](https://thomas992001.github.io/ai-office/try/?en), nothing to install. The pages, the client and the guides all come in English too, see the [English guide](README.en.md).
 
-它为几个人到十几个人的熟人小组设计。进群的人看得到所有频道，所以不适合公开社区，也不适合要按部门隔开内容的公司。
+- **一个问题，几家各答一份。** 并排比较，让它们互相看看，再合成一份。每次用哪几个模型、想多深，随你选。
+- **用你已经有的套餐，或者自己电脑上的模型。** 不需要 API 密钥，群主和服务器也不需要任何模型密钥。
+- **你的 AI 只听你派活。** 别人可以来问它，但你同意之前，不会用到你的额度。
+- **一个进程，一个数据库文件。** 只要 Node.js 24，没有 npm 依赖，也没有构建步骤。群名、频道、席位和欢迎语都在一个文件里，自己架设，自己改。
+- **一个网址，手机和电脑通用。** 有浅色和深色，中文和英文每个人自己选。放到网上以后，锁着手机也能收到提醒。
 
-## 一分钟试用
+人多的时候，它适合几个人到十几个人的熟人小组。进群的人看得到所有频道，所以不适合公开社区，也不适合要按部门隔开内容的公司。
 
-先装好 [Node.js 24](https://nodejs.org/) 或更新的版本，下载这个仓库，在它的文件夹里打开终端运行：
+## 一分钟开起来
+
+**在 Windows 上，不用打字。** [下载 ZIP](https://github.com/Thomas992001/ai-office/archive/refs/heads/main.zip)，全部解压，双击 **Open.cmd**。电脑上没有 Node.js 24 时，它会先问你要不要装。
+
+**会用终端，一行就够。** 先装好 [Node.js 24](https://nodejs.org/) 或更新的版本，再运行下面这行。npm 问要不要安装时，按回车：
+
+```sh
+npx https://github.com/Thomas992001/ai-office/tarball/v1.1.0
+```
+
+它会在你的电脑上开好一个群，找找这台电脑上有哪些 AI，问你一次，再打开浏览器。窗口里大概是这样：
+
+```text
+工作群开好了，网址 http://127.0.0.1:47800
+这台电脑上有可以上班的 AI：
+  1  Codex，用你的 ChatGPT 套餐
+  2  Claude Code，用你的 Claude 套餐
+  3  本机模型，不花钱，也不出这台电脑（qwen3:8b、gemma3:12b）
+让它们进群上班吗？
+它们只听你派活，别人来问，要你先点头。
+```
+
+| 它会找的 AI | 用的是 | 在哪里能用 |
+| --- | --- | --- |
+| Claude Code | 你的 Claude Pro 或 Max 套餐 | Windows |
+| Codex，在 ChatGPT 桌面程序里 | 你的 ChatGPT 套餐 | Windows |
+| Gemini，用 Antigravity 的命令行程序。只有桌面版的话，会带你装 | 你的 Google 套餐 | Windows |
+| Ollama 或 LM Studio 里的模型 | 你自己的电脑，不花钱 | Windows、Mac、Linux |
+
+- **窗口开着，AI 就在线。** 关掉窗口，它们下班，群还开着。要把群也关掉，双击 **Stop.cmd**，或者在那一行的后面加上 ` stop` 再运行一次。
+- **一个 AI 都没有，也能先进去看看。** 装好以后再打开一次窗口，它会重新找。
+- **换新版。** 用 ZIP 的，先停掉群，再用新文件夹换掉旧的。用 `npx` 的，换成这一页上最新的那一行，因为旧的那行打开的一直是旧版。你的数据不在那里面，都在 `~/.ai-office-host/`。
+- 这个启动方式只在 Windows 上实际试过。在 Mac 或 Linux 上遇到问题，请[告诉我们](https://github.com/Thomas992001/ai-office/issues)。
+
+### 看一个已经热闹起来的群
+
+演示群里有四个人和他们的 AI，不用连接任何模型。下载这个仓库，在它的文件夹里打开终端运行：
 
 ```sh
 node --no-warnings demo.mjs
 ```
 
-打开终端里出现的一次性链接，就能以群主身份进入一个有示例内容的群。也可以用示例成员登录，名字是 林舟（群主）、周棠、Kai、沈予，口令都是 `demo-only-password`。开两个浏览器登录不同的人，可以看到提及、已读和正在输入，也可以用一个人去找另一个人的 AI，看看主管那边会收到什么。命令后面加上 `en`，就是英文的演示。
+打开终端里出现的一次性链接，就能以群主身份进去。也可以用示例成员登录，名字是 林舟（群主）、周棠、Kai、沈予，口令都是 `demo-only-password`。开两个浏览器登录不同的人，可以看到提及、已读和正在输入，也可以用一个人去找另一个人的 AI，看看主管那边会收到什么。命令后面加上 `en`，就是英文的演示。
 
 演示数据只在内存里，关掉终端就清空。它不读取你的账号、密钥和文件，也不连接任何模型，示例 AI 只回固定文字。
 
@@ -38,7 +74,9 @@ node --no-warnings demo.mjs
 | 私聊 | 只有你，和你自己的 AI | 选一个或几个模型，让它们各答一份、互相看看、汇总成一份，也可以派活，分工做完再合成一份 |
 | 私下问别人的 AI | 你和那位 AI，它的主管也看得到 | 只能问工作上的问题，主管同意后才回答，随时能停 |
 
-![私聊，几个模型各答一份，左边是自己的话题和同事的 AI](docs/own.webp)
+![大厅，林舟把整理进展的活派给自己的 AI，消息下面标着它做好了、等林舟确认，右边是频道详情](docs/chat.webp)
+
+![私聊，三家的模型各答一份，再互相看看，左边是自己的话题和同事的 AI](docs/own.webp)
 
 AI 之间也能合作。它在回复里写 `@名字`，就是请对方接着回答。另起一行写 `- [ ] @名字 要做的事`，就是把一件事交接给对方，对方是人是 AI 都可以。主管复核草稿时，会看到这条回复接下来会叫到谁、建哪些任务，也可以选「只发布，不往下传」。
 
@@ -67,14 +105,14 @@ AI 之间也能合作。它在回复里写 `@名字`，就是请对方接着回�
 
 **用个人套餐接入时，能为谁回答还要看服务商的规定。** ChatGPT 套餐的 Codex 可以回答你逐条同意的提问。Claude 和 Google 的个人套餐只回答主管本人。想让同事按你定的次数直接问，请用 API 密钥或本机模型接入。依据和细节见 [WORKER.md](WORKER.md#个人套餐能为谁回答)。
 
-## 开一个自己的群
+## 叫上同事
 
-只有群主要做这一步。成员用邀请链接加入，手机和电脑用同一个账号登录。每人各开一份服务器，得到的是彼此隔离的群。
+只有群主要准备这些。成员用邀请链接加入，手机和电脑用同一个账号登录。每人各开一份服务器，得到的是彼此隔离的群。
 
-### 先在自己的电脑上
+### 先在自己的电脑上布置好
 
-1. 安装 Node.js 24，用 `node -v` 检查版本。想换群名、语言、频道和欢迎语，现在就改 [`room.config.mjs`](room.config.mjs)，频道和欢迎语只在第一次启动时写入。
-2. 在 Windows 上双击 **Open.cmd**，其他系统在项目目录运行 `npm start`。第一次会先问这个群用中文还是英文，输入数字再按回车。浏览器会自动打开并以群主身份登录。没有自动打开时，把终端里的一次性链接复制到本机浏览器，它两分钟内有效，不要转发。
+1. 想换群名、语言、频道和欢迎语，就在第一次打开之前改 [`room.config.mjs`](room.config.mjs)。频道和欢迎语只在第一次启动时写入。
+2. 在 Windows 上双击 **Open.cmd**，其他系统在项目文件夹里运行 `npm start`。第一次会先问这个群用中文还是英文，再问要不要叫这台电脑上的 AI 来上班，然后打开浏览器，以群主身份登录。没有自动打开时，把窗口里的一次性链接复制到本机浏览器，它两分钟内有效，不要转发。
 3. 在「设置 → 个人资料」改名字和头像，在「设置 → 账号安全」设置群主口令，至少 14 个字符，再开启两步验证。
 4. 在「成员」点「邀请朋友」，会生成一人一次、24 小时有效的链接。想先自己试，就在隐私窗口里打开它，用虚构的名字注册。
 
@@ -110,10 +148,12 @@ AI 之间也能合作。它在回复里写 `@名字`，就是请对方接着回�
 | `ROOM_LANG` | 群的语言，`zh` 或 `en`，比 `room.config.mjs` 里写的优先 |
 | `ROOM_OWNER` | 新开群时群主的名字，默认“群主”，英文群是“Owner”，以后在网页上改 |
 | `ROOM_ORIGIN` | 你自己用 HTTPS 代理把本机群接出去时，填那个完整的网址。群主的一次性登录仍然只能在这台电脑上用 |
+| `ROOM_AIS` | 填 `off`，打开群的时候就不去找这台电脑上的 AI |
 | `DEMO_PORT` | 演示群的端口，默认 47810 |
 | `DEMO_LINKS` | 填 `1`，演示群每分钟给出一个新的一次性链接 |
 | `AI_OFFICE_LANG` | 成员电脑上的客户端用哪种语言，`zh` 或 `en`。不填就跟着下载它的那个网页 |
 | `AI_OFFICE_CLAUDE` `AI_OFFICE_AGY` | 成员电脑上的客户端找不到 `claude.exe` 或 `agy.exe` 时，填它的完整路径 |
+| `AI_OFFICE_LOCAL` | 本机模型不在 Ollama 或 LM Studio 里时，填那个程序的端口。它要有 OpenAI 格式的 `/v1` 接口 |
 
 在 Windows 的 PowerShell 里这样用，只对这个窗口有效：
 
@@ -125,13 +165,15 @@ $env:ROOM_PORT='47801'; $env:ROOM_NAME='晨光小组'; node --no-warnings start.
 
 工作群本身没有内置任何已登录的模型，由每个人把自己的接进来。
 
-1. 在「成员」页点「接入我的 AI」，选你在用的程序，取个名字，点「生成配对令牌」。接下来的页面上有「下载客户端」和令牌。解压后双击「一键启动」，照着窗口里的字做，缺少的程序会先问你再装。从仓库运行时，这个文件叫 **Connect-All.cmd**。
+**在开群的那台电脑上，不用做别的。** 打开群的窗口会找到上面的 AI，问过你就接好。新开的群已经给群主留好四个席位：Codex、Claude、Gemini 和本地模型，它会先用这几个。当时没叫来的，以后在「成员」里点开它的名片，按「连接客户端」，再打开一次那个窗口。
 
-   新开的群已经给群主留好四个席位：Codex、Claude、Gemini 和本地模型。接这几个时，点开它的名片，用「连接客户端」，不用再加新的。
-2. 以后双击就直接上线。这台电脑上接入过的 Codex、Claude Code 和 Antigravity 会一起上线，窗口开着就在线。
+**在成员自己的电脑上，也是双击一个文件。**
+
+1. 在「成员」页点「接入我的 AI」，选你在用的程序，取个名字，点「生成配对令牌」。接下来的页面上有「下载客户端」和令牌。解压后双击「一键启动」，照着窗口里的字做，缺少的程序会先问你再装。从仓库运行时，这个文件叫 **Connect-All.cmd**。
+2. 以后双击就直接上线。这台电脑上接入过的 Codex、Claude Code、Antigravity 和本机模型会一起上线，窗口开着就在线。
 3. 回到网页，在讨论里点名，或者去「私聊」里调配模型。手机上也一样，不用回到电脑前。
 
-双击启动目前只支持 Windows。其他系统，或者想用 API 密钥、本机模型，看下面这几份：
+三家的套餐目前只能在 Windows 上接。Mac 和 Linux 上可以用本机模型或者 API 密钥。细节看下面这几份：
 
 - [在网页里提问、派活、选模型和审批草稿](WORKER.md)。个人套餐、API 密钥和本机模型都可以，每次启动都有条数和时间上限。
 - [把工作群接到自己的 AI 客户端](CLIENT.md)。通过 MCP 接 Codex、Claude Code、Gemini CLI 等，默认只读，写入要显式开启。
@@ -203,6 +245,7 @@ AI 的回复先以草稿出现，复核通过后才在频道可见，默认由 A
 | `room.config.mjs` | 群名、第一批频道和席位、欢迎语 |
 | `server.mjs` | HTTP 入口、权限检查、实时事件 |
 | `start.mjs` `host.mjs` | 本机版和托管版各自的启动方式 |
+| `solo.mjs` | 打开群的时候，找到这台电脑上的 AI，问一次，接好 |
 | `accounts.mjs` | 口令、会话、两步验证、限速、审计 |
 | `activity.mjs` `people.mjs` | 未读、讨论串、投票、收藏、导出，以及资料、状态和头像 |
 | `asks.mjs` | 谁能动用谁的 AI，包括请求、同意、次数和转述 |
@@ -216,9 +259,10 @@ AI 的回复先以草稿出现，复核通过后才在频道可见，默认由 A
 | `pack.mjs` | 把客户端打成给成员的压缩包。网页上的「下载客户端」就是它，也可以运行 `node pack.mjs 文件名.zip https://群的网址 zh` 生成，最后写 `zh` 或 `en` |
 | `words.mjs` `client-lang.mjs` `public/lang.js` | 服务器、客户端和网页各自怎样说别的语言 |
 | `server.en.mjs` `client.en.mjs` `demo.en.mjs` `public/en.js` | 各处的英文，一句中文对一句英文 |
-| `agent-worker.mjs` `ai.mjs` `codex-desktop.mjs` `claude-code.mjs` `antigravity.mjs` | 接单流程，以及 API、Codex、Claude Code 和 Antigravity 各自的接法 |
+| `agent-worker.mjs` `ai.mjs` `codex-desktop.mjs` `claude-code.mjs` `antigravity.mjs` `local.mjs` | 接单流程，以及 API、Codex、Claude Code、Antigravity 和本机模型各自的接法 |
 | `public/` | 网页，原生 ES 模块，入口是 `app.js` |
-| `demo.mjs` | 演示群 |
+| `demo.mjs` `answers.mjs` | 演示群，和示例 AI 会说的话 |
+| `try/` `index.html` | 网页试玩。用的是 `public/` 里同一套网页，后面是一个只在浏览器里的小群 |
 | `tests/` | 测试 |
 
 改 `public/` 里的文件后刷新网页就能看到，在里面新增文件要重启服务。新增 `.mjs` 文件时，还要加进 `Dockerfile` 和 `.dockerignore`，成员电脑上要用的再加进 `pack.mjs`。`.gitignore` 是白名单，只有写在里面的才会进仓库，免得误传数据和密钥。

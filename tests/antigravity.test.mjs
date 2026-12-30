@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {agyProgram,checkWorkspace,matchModel,turnArgs,checkQuota,finished} from '../antigravity.mjs'
+import {agyDesktop,agyProgram,checkWorkspace,matchModel,turnArgs,checkQuota,finished} from '../antigravity.mjs'
 test('it fails closed on missing, malformed, low or wrong-family quota',()=>{
  const group={name:'Gemini Models',buckets:[{window:'weekly',remaining_fraction:1},{window:'5h',remaining_fraction:.4}]}
  const snapshot={status:'SUCCESS',command:{data:{groups:[group]}}}
@@ -24,7 +24,9 @@ test('the program is found where its installer puts it, and rules in the way are
  const home=mkdtempSync(join(tmpdir(),'synthetic-agy-'));t.after(()=>rmSync(home,{recursive:true,force:true}))
  const put=(...p)=>{const f=join(home,...p);mkdirSync(join(f,'..'),{recursive:true});writeFileSync(f,'');return f}
  const env={LOCALAPPDATA:join(home,'local'),PATH:join(home,'empty')}
- assert.equal(agyProgram(env),undefined)
+ assert.equal(agyProgram(env),undefined);assert(!agyDesktop(env));assert(!agyDesktop({}))
+ // The desktop app is a sign of it and no more.
+ for(const name of ['Antigravity','Antigravity IDE']){const f=put('local','Programs',name,name+'.exe');assert(agyDesktop(env),name);assert.equal(agyProgram(env),undefined);rmSync(f);assert(!agyDesktop(env),'an empty folder is left of it')}
  const usual=put('local','agy','bin','agy.exe');assert.equal(agyProgram(env),usual);assert.equal(agyProgram({LOCALAPPDATA:env.LOCALAPPDATA}),usual)
  // What Windows already finds comes first, then nobody has to change anything.
  const path=put('tools','agy.exe');assert.equal(agyProgram({...env,PATH:join(home,'tools')+';relative'}),path)

@@ -12,7 +12,7 @@ export const front={
  zh:{'一键启动.cmd':'Connect-All.cmd','先看这里.txt':'start-here.txt'},
  en:{'Start here.cmd':'Connect-All.cmd','Read me first.txt':'start-here.en.txt'}
 }
-export const inside=['CLIENT.md','CLIENT.en.md','WORKER.md','WORKER.en.md','AI.md','AI.en.md','agent-worker.mjs','ai.mjs','antigravity.mjs','claude-code.mjs','client.en.mjs','client-lang.mjs','client.mjs','codex-desktop.mjs','pair.mjs','public/lang.js','up.mjs']
+export const inside=['CLIENT.md','CLIENT.en.md','WORKER.md','WORKER.en.md','AI.md','AI.en.md','agent-worker.mjs','ai.mjs','antigravity.mjs','claude-code.mjs','client.en.mjs','client-lang.mjs','client.mjs','codex-desktop.mjs','local.mjs','pair.mjs','public/lang.js','up.mjs']
 
 export function zip(files,when=new Date()){
  const time=when.getHours()<<11|when.getMinutes()<<5|when.getSeconds()>>1,date=when.getFullYear()-1980<<9|when.getMonth()+1<<5|when.getDate()
